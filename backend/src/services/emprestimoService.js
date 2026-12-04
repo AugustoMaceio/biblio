@@ -93,6 +93,10 @@ export function criarEmprestimoService({
 
       const agora = hoje();
       const id = await emTransacao(async (r) => {
+        // D-02 (feature 006): exemplar reservado sai com a obra travada, sem cruzar com a expiração
+        // ou o cancelamento da reserva. Mesma ordem de trava da devolução.
+        const obrasReservadas = validados.filter((v) => v.reserva).map((v) => Number(v.exemplar.obra_id));
+        for (const obraId of [...new Set(obrasReservadas)].sort((a, b) => a - b)) await r.obras.travar(obraId);
         const emprestimoId = await r.emprestimos.criar({
           usuarioId: usuario.id,
           dataEmprestimo: isoData(agora),
@@ -110,7 +114,14 @@ export function criarEmprestimoService({
           await r.emprestimos.adicionarItem({
             emprestimoId, exemplarId: v.exemplar.id, dataPrevista: v.dataPrevista,
           });
-          if (v.reserva) await r.reservas.marcarAtendida(v.reserva.id);
+          // A reserva pode ter expirado ou sido cancelada depois da validação (feature 006).
+          if (v.reserva && !(await r.reservas.marcarAtendida(v.reserva.id))) {
+            throw new RegraNegocioError(
+              'CONFLITO',
+              `A reserva do exemplar ${v.tombo} acabou de expirar ou ser cancelada.`,
+              { http: 409 },
+            );
+          }
         }
         return emprestimoId;
       });

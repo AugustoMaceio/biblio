@@ -13,3 +13,11 @@ export async function consultarVinculoFake(matricula) {
   const v = VINCULOS[matricula];
   return v ? { matricula, ...v } : { matricula, ativo: false };
 }
+
+// P-05 no SIGAA falso: a senha de teste é a própria matrícula (A001 / A001).
+// Devolve o vínculo, ou undefined se a matrícula ou a senha não conferem.
+export async function autenticarFake(matricula, senha) {
+  if (matricula === 'ERRO') throw new SigaaIndisponivelError();
+  if (!VINCULOS[matricula] || senha !== matricula) return undefined;
+  return { matricula, ...VINCULOS[matricula] };
+}

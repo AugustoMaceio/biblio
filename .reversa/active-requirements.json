@@ -1,0 +1,10 @@
+{
+  "schema-version": 1,
+  "feature-dir": "_reversa_forward/004-testes-e2e-playwright",
+  "feature-id": "004",
+  "short-name": "testes-e2e-playwright",
+  "started-at": "2026-12-03T23:42:39-03:00",
+  "current-stage": "done",
+  "stages-completed": ["requirements","plan","to-do","coding"],
+  "paused-features": []
+}

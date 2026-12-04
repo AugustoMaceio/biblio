@@ -8,11 +8,12 @@ export class RegraNegocioError extends Error {
   }
 }
 
-// FE05: SIGAA fora do ar, com erro ou sem resposta dentro do tempo-limite.
+// SIGAA fora do ar, com erro ou sem resposta dentro do tempo-limite.
+// O código é o FE de cada UC: FE05 no UC01, FE03 no UC03.
 export class SigaaIndisponivelError extends Error {
-  constructor(mensagem = 'Não foi possível consultar o SIGAA. Tente novamente.') {
+  constructor(mensagem = 'Não foi possível consultar o SIGAA. Tente novamente.', codigo = 'FE05') {
     super(mensagem);
-    this.codigo = 'FE05';
+    this.codigo = codigo;
     this.http = 503;
     this.extra = {};
   }

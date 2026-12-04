@@ -1,0 +1,15 @@
+{"status":"done","files":["backend/package.json","backend/.env.example"],"action":"T001","ts":"2026-12-04T01:31:42Z"}
+{"status":"done","files":["backend/src/db/conexao.js","backend/src/db/transacao.js","backend/src/db/migrar.js"],"action":"T002","ts":"2026-12-04T01:31:42Z"}
+{"status":"done","files":["backend/src/db/migrations/001_schema_inicial.sql","backend/src/db/seed-dev.sql","backend/src/db/seed.js"],"action":"T003","ts":"2026-12-04T01:31:42Z"}
+{"status":"done","files":["backend/test/helpers.js"],"action":"T004","ts":"2026-12-04T01:31:42Z"}
+{"status":"done","files":["backend/src/repositories/index.js","backend/src/repositories/usuarioRepository.js","backend/src/repositories/exemplarRepository.js","backend/src/repositories/emprestimoRepository.js","backend/src/repositories/multaRepository.js","backend/src/repositories/reservaRepository.js","backend/src/repositories/parametroRepository.js","backend/src/repositories/operadorRepository.js"],"action":"T005","ts":"2026-12-04T01:31:42Z"}
+{"status":"done","files":["backend/src/container.js","backend/src/services/emprestimoService.js","backend/src/services/situacaoUsuarioService.js","backend/src/services/parametroService.js"],"action":"T006","ts":"2026-12-04T01:31:42Z"}
+{"status":"done","files":["backend/test/emprestimoService.test.js","backend/test/api.test.js"],"action":"T007","ts":"2026-12-04T01:31:42Z"}
+{"status":"done","files":["backend/src/server.js","backend/src/routes/auth.js"],"action":"T008","ts":"2026-12-04T01:31:42Z"}
+{"status":"done","files":["backend/Dockerfile","backend/.dockerignore"],"action":"T009","ts":"2026-12-04T01:31:42Z"}
+{"status":"done","files":["frontend/Dockerfile","frontend/nginx.conf","frontend/.dockerignore"],"action":"T010","ts":"2026-12-04T01:31:42Z"}
+{"status":"done","files":["backend/docker/initdb/01-banco-de-teste.sql"],"action":"T011","ts":"2026-12-04T01:31:42Z"}
+{"status":"blocked","note":"fora de allowedPaths","files":["docker-compose.yml"],"action":"T012","ts":"2026-12-04T01:31:42Z"}
+{"status":"done","files":["docker-compose.yml"],"action":"T012","ts":"2026-12-04T01:35:02Z"}
+{"status":"done","note":"23/23 testes no Postgres; fluxo UC01 via Docker ok; persistencia ok","files":[],"action":"T013","ts":"2026-12-04T01:35:02Z"}
+{"status":"done","files":["README.md","docs/Especificacao_Projeto_SIBI_IFAL.md"],"action":"T014","ts":"2026-12-04T01:35:02Z"}

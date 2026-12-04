@@ -1,0 +1,45 @@
+# SIBI-IFAL: Postgres + API + frontend.
+#   docker compose up -d --build
+#   docker compose exec backend node src/db/seed.js
+#   http://localhost:8080  (usuário balcao / senha balcao)
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: sibi
+      POSTGRES_USER: sibi
+      POSTGRES_PASSWORD: sibi        # só para desenvolvimento
+      TZ: America/Maceio
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./backend/docker/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sibi -d sibi"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgres://sibi:sibi@db:5432/sibi
+      SESSION_SECRET: troque-este-segredo
+      SIGAA_FAKE: "1"
+      EMAIL_FAKE: "1"
+    ports:
+      - "3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:

@@ -2,7 +2,10 @@ import path from 'node:path';
 import express from 'express';
 import session from 'express-session';
 import { rotasAuth } from './routes/auth.js';
+import { rotasDevolucoes } from './routes/devolucoes.js';
 import { rotasEmprestimos } from './routes/emprestimos.js';
+import { rotasRenovacoes } from './routes/renovacoes.js';
+import { rotasObras, rotasReservas } from './routes/reservas.js';
 
 export function criarApp(container, {
   segredoSessao = process.env.SESSION_SECRET || 'dev-somente',
@@ -24,6 +27,10 @@ export function criarApp(container, {
   app.get('/api/saude', (req, res) => res.json({ ok: true }));
   app.use('/api', rotasAuth(container));
   app.use('/api/emprestimos', rotasEmprestimos(container));
+  app.use('/api/devolucoes', rotasDevolucoes(container));
+  app.use('/api/obras', rotasObras(container));
+  app.use('/api/reservas', rotasReservas(container));
+  app.use('/api', rotasRenovacoes(container));
 
   if (pastaFrontend) {
     const pasta = path.resolve(pastaFrontend);

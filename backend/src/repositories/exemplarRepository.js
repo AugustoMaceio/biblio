@@ -16,5 +16,12 @@ export function exemplarRepository(q) {
       );
       return r.rowCount === 1;
     },
+    // UC02: volta para a estante ou fica separado para uma reserva (RN07).
+    async marcarDisponivel(id) {
+      await q.query(`UPDATE exemplar SET situacao = 'DISPONIVEL' WHERE id = $1`, [id]);
+    },
+    async marcarReservado(id) {
+      await q.query(`UPDATE exemplar SET situacao = 'RESERVADO' WHERE id = $1`, [id]);
+    },
   };
 }

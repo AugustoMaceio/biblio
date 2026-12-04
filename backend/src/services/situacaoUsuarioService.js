@@ -18,7 +18,8 @@ export function criarSituacaoUsuarioService({ repos, vinculoGateway, hoje }) {
 
   return {
     pendencias,
-    async verificar(matricula) {
+    // acao: o que o usuário tenta fazer, para a mensagem de FE02 (UC01 empréstimo, UC03 reserva).
+    async verificar(matricula, { acao = 'realizar empréstimo' } = {}) {
       const m = String(matricula ?? '').trim();
       if (!m) throw new RegraNegocioError('MATRICULA_OBRIGATORIA', 'Informe a matrícula ou o SIAPE.');
 
@@ -28,7 +29,7 @@ export function criarSituacaoUsuarioService({ repos, vinculoGateway, hoje }) {
       const usuario = await repos.usuarios.salvarDoVinculo(vinculo, hoje().toISOString());
       const lista = await pendencias(usuario);
       if (lista.length) {
-        throw new RegraNegocioError('FE02', 'Usuário com pendências não pode realizar empréstimo.', {
+        throw new RegraNegocioError('FE02', `Usuário com pendências não pode ${acao}.`, {
           pendencias: lista,
         }); // RN03
       }

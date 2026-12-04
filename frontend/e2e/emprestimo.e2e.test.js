@@ -173,10 +173,195 @@ describe('UC01 Realizar Empréstimo', () => {
 
   soLocal('RN01: ao atingir o limite da categoria o campo de tombo some', async () => {
     // A001 já tem 2 empréstimos ativos do fluxo principal; limite do aluno = 3.
+    // O describe do UC02, mais abaixo, devolve um deles (T-0001).
     await identificar('A001');
     await pagina.getByText('2 ativos').waitFor();
     await adicionar('T-0009');
     await pagina.getByText('Limite da categoria atingido').waitFor();
     expect(await pagina.getByLabel('Código de tombo').count()).toBe(0);
+  });
+});
+
+// UC02 (feature 005). Só no modo local: grava no banco, e o Render só recebe o UC02
+// quando o branch v1.1 for para a main.
+describe('UC02 Realizar Devolução', () => {
+  beforeEach(async () => {
+    await entrar();
+    await pagina.getByRole('heading', { name: 'Novo empréstimo' }).waitFor();
+    await pagina.getByRole('button', { name: 'Devolução', exact: true }).click();
+    await pagina.getByRole('heading', { name: 'Nova devolução' }).waitFor();
+  });
+
+  soLocal('FE02: exemplar que não está emprestado é recusado', async () => {
+    await pagina.getByLabel('Código de tombo').fill('T-0010');
+    await pagina.getByRole('button', { name: 'Adicionar' }).click();
+    await pagina.locator('.erro').waitFor();
+    expect(await textoDoErro()).toContain('não está emprestado');
+  });
+
+  soLocal('FA03: item removido da lista e devolução cancelada', async () => {
+    await adicionar('T-0001');
+    await pagina.getByRole('row', { name: /T-0001/ }).getByRole('button', { name: 'Remover' }).click();
+    expect(await pagina.getByRole('cell', { name: 'T-0001', exact: true }).count()).toBe(0);
+    await pagina.getByRole('button', { name: 'Cancelar' }).click();
+    expect(await pagina.getByRole('button', { name: 'Confirmar devolução' }).isDisabled()).toBe(true);
+  });
+
+  soLocal('fluxo principal: devolve no prazo o exemplar da aluna e libera o limite', async () => {
+    await adicionar('T-0001');
+    expect(await pagina.getByRole('row', { name: /T-0001/ }).innerText()).toContain('Ana Aluna (A001)');
+    expect(await pagina.getByRole('row', { name: /T-0001/ }).innerText()).toContain('no prazo');
+    await pagina.getByRole('button', { name: 'Confirmar devolução' }).click();
+    await pagina.getByRole('heading', { name: /Devolução registrada em/ }).waitFor();
+
+    // A001 volta a ter espaço no limite (RN01): 1 ativo do fluxo principal.
+    await pagina.getByRole('button', { name: 'Empréstimo', exact: true }).click();
+    await identificar('A001');
+    await pagina.getByText('1 ativos').waitFor();
+  });
+});
+// UC03 (feature 006). Só no modo local, pelo mesmo motivo do UC02.
+// Estado herdado dos describes acima: A001 está com T-0003 (UML), P001 com T-0005 (Padrões).
+describe('UC03 Reservar Exemplar', () => {
+  async function entrarComoUsuario(matricula) {
+    await pagina.getByRole('button', { name: 'Aluno ou servidor' }).click();
+    await pagina.getByLabel('Matrícula ou SIAPE').fill(matricula);
+    await pagina.getByLabel('Senha do SIGAA').fill(matricula); // SIGAA de teste: senha = matrícula
+    await pagina.getByRole('button', { name: 'Entrar' }).click();
+    await pagina.getByRole('heading', { name: 'Acervo' }).waitFor();
+  }
+
+  async function reservar(titulo) {
+    await pagina.getByLabel('Título ou autor').fill(titulo);
+    await pagina.getByRole('button', { name: 'Buscar' }).click();
+    await pagina.getByRole('row', { name: new RegExp(titulo) }).getByRole('button', { name: 'Reservar' }).click();
+  }
+
+  soLocal('senha do SIGAA errada é recusada', async () => {
+    await pagina.getByRole('button', { name: 'Aluno ou servidor' }).click();
+    await pagina.getByLabel('Matrícula ou SIAPE').fill('T001');
+    await pagina.getByLabel('Senha do SIGAA').fill('errada');
+    await pagina.getByRole('button', { name: 'Entrar' }).click();
+    await pagina.locator('.erro').waitFor();
+    expect(await textoDoErro()).toContain('senha do SIGAA inválidas');
+  });
+
+  soLocal('FA01: obra com exemplar na estante não precisa de reserva', async () => {
+    await entrarComoUsuario('T001');
+    await reservar('Padrões de Projeto'); // T-0006 está na estante
+    await pagina.locator('.erro').waitFor();
+    expect(await textoDoErro()).toContain('retire no balcão');
+  });
+
+  soLocal('fluxo principal e FA03: reservar, ver a posição, cancelar e reservar de novo', async () => {
+    // O balcão empresta T-0004 a P001: os dois exemplares de UML ficam fora da estante.
+    await entrar();
+    await identificar('P001');
+    await adicionar('T-0004');
+    await pagina.getByRole('button', { name: 'Confirmar empréstimo' }).click();
+    await pagina.getByRole('heading', { name: /registrado/ }).waitFor();
+    await pagina.getByRole('button', { name: 'Sair' }).click();
+
+    await entrarComoUsuario('T001');
+    await reservar('UML');
+    await pagina.getByText('Você será o 1º da fila').waitFor();
+    await pagina.getByRole('button', { name: 'Confirmar reserva' }).click();
+    await pagina.getByText(/registrada: você é o 1º da fila/).waitFor();
+
+    await pagina.getByRole('button', { name: 'Minhas reservas', exact: true }).click();
+    const linha = pagina.getByRole('row', { name: /UML/ });
+    expect(await linha.innerText()).toContain('1º da fila');
+    await linha.getByRole('button', { name: 'Cancelar reserva' }).click();
+    await pagina.getByRole('cell', { name: 'Cancelada' }).waitFor();
+
+    await pagina.getByRole('button', { name: 'Acervo', exact: true }).click();
+    await reservar('UML');
+    await pagina.getByRole('button', { name: 'Confirmar reserva' }).click();
+    await pagina.getByText(/registrada/).waitFor();
+  });
+
+  soLocal('FE05: quem está com um exemplar da obra não reserva', async () => {
+    await entrarComoUsuario('A001');
+    await reservar('UML'); // A001 está com T-0003
+    await pagina.locator('.erro').waitFor();
+    expect(await textoDoErro()).toContain('já está com o exemplar T-0003');
+  });
+
+  soLocal('UC02 + UC01: a devolução separa o exemplar para a reserva e a dona retira no balcão', async () => {
+    await entrar();
+    await pagina.getByRole('heading', { name: 'Novo empréstimo' }).waitFor();
+    await pagina.getByRole('button', { name: 'Devolução', exact: true }).click();
+    await adicionar('T-0004');
+    await pagina.getByRole('button', { name: 'Confirmar devolução' }).click();
+    await pagina.getByText(/Separar o exemplar T-0004 para Tiago Técnico \(T001\)/).waitFor();
+
+    await pagina.getByRole('button', { name: 'Empréstimo', exact: true }).click();
+    await identificar('T001');
+    await adicionar('T-0004');
+    await pagina.getByRole('button', { name: 'Confirmar empréstimo' }).click();
+    await pagina.getByRole('heading', { name: /registrado/ }).waitFor();
+    await pagina.getByRole('button', { name: 'Sair' }).click();
+
+    await entrarComoUsuario('T001');
+    await pagina.getByRole('button', { name: 'Minhas reservas', exact: true }).click();
+    await pagina.getByRole('cell', { name: 'Atendida' }).first().waitFor();
+  });
+});
+
+// UC04 (feature 007). Só no modo local. Estado herdado: T001 está com T-0004 e A001 com T-0003,
+// os dois exemplares de UML; não há reserva aguardando para UML.
+describe('UC04 Renovar Empréstimo', () => {
+  async function entrarComoUsuario(matricula) {
+    await pagina.getByRole('button', { name: 'Aluno ou servidor' }).click();
+    await pagina.getByLabel('Matrícula ou SIAPE').fill(matricula);
+    await pagina.getByLabel('Senha do SIGAA').fill(matricula);
+    await pagina.getByRole('button', { name: 'Entrar' }).click();
+    await pagina.getByRole('heading', { name: 'Acervo' }).waitFor();
+    await pagina.getByRole('button', { name: 'Meus empréstimos', exact: true }).click();
+    await pagina.getByRole('heading', { name: 'Meus empréstimos' }).waitFor();
+  }
+
+  async function renovar(tombo) {
+    await pagina.getByLabel(`Selecionar ${tombo}`).check();
+    await pagina.getByRole('button', { name: 'Renovar selecionados' }).click();
+  }
+
+  soLocal('renova até o limite e depois recusa (RN06, FE04)', async () => {
+    await entrarComoUsuario('T001');
+    const linha = pagina.getByRole('row', { name: /T-0004/ });
+    expect(await linha.innerText()).toContain('0 de 2');
+
+    await renovar('T-0004');
+    await pagina.getByText(/Renovado: T-0004 até/).waitFor();
+    await linha.getByText('1 de 2').waitFor();
+
+    await renovar('T-0004');
+    await linha.getByText('2 de 2').waitFor();
+    expect(await linha.innerText()).toContain('limite');
+
+    await renovar('T-0004');
+    await pagina.locator('.erro').waitFor();
+    expect(await pagina.locator('.aviso').innerText()).toContain('Não renovado');
+  });
+
+  soLocal('FE05: reserva de outro usuário para a obra impede a renovação', async () => {
+    // P001 reserva UML, que está toda emprestada.
+    await pagina.getByRole('button', { name: 'Aluno ou servidor' }).click();
+    await pagina.getByLabel('Matrícula ou SIAPE').fill('P001');
+    await pagina.getByLabel('Senha do SIGAA').fill('P001');
+    await pagina.getByRole('button', { name: 'Entrar' }).click();
+    await pagina.getByLabel('Título ou autor').fill('UML');
+    await pagina.getByRole('button', { name: 'Buscar' }).click();
+    await pagina.getByRole('row', { name: /UML/ }).getByRole('button', { name: 'Reservar' }).click();
+    await pagina.getByRole('button', { name: 'Confirmar reserva' }).click();
+    await pagina.getByText(/registrada/).waitFor();
+    await pagina.getByRole('button', { name: 'Sair' }).click();
+
+    await entrarComoUsuario('A001');
+    const linha = pagina.getByRole('row', { name: /T-0003/ });
+    expect(await linha.innerText()).toContain('Há reserva de outro usuário');
+    await renovar('T-0003');
+    await pagina.locator('.erro').waitFor();
+    expect(await textoDoErro()).toContain('Há reserva de outro usuário');
   });
 });
