@@ -1,0 +1,93 @@
+classDiagram
+  direction TB
+  namespace frontend {
+    class EmprestimoPage {
+      <<module>>
+      -usuario
+      -itens
+      +identificar()
+      +adicionar()
+      +remover(tombo)
+      +confirmar()
+    }
+  }
+  namespace routes {
+    class rotasEmprestimos {
+      <<module>>
+      +POST /api/emprestimos/usuario
+      +POST /api/emprestimos/exemplar
+      +POST /api/emprestimos
+    }
+    class rotasAuth {
+      <<module>>
+      +POST /api/login
+      +POST /api/logout
+      +GET /api/me
+    }
+  }
+  namespace services {
+    class emprestimoService {
+      <<module>>
+      +identificarUsuario(matricula) DadosUsuario
+      +adicionarExemplar(matricula, tombos, tombo) Item
+      +confirmar(matricula, tombos, bibliotecario) Emprestimo
+    }
+    class situacaoUsuarioService {
+      <<module>>
+      +verificar(matricula) Usuario
+      +pendencias(usuario) Pendencia[]
+    }
+    class parametroService {
+      <<module>>
+      +limite(categoria) int
+      +prazo(categoria) int
+    }
+  }
+  namespace repositories {
+    class usuarioRepository { <<module>> }
+    class exemplarRepository { <<module>> }
+    class emprestimoRepository { <<module>> }
+    class reservaRepository { <<module>> }
+    class multaRepository { <<module>> }
+    class parametroRepository { <<module>> }
+  }
+  namespace integration {
+    class VinculoGateway {
+      <<interface>>
+      +consultarVinculo(matricula) Vinculo
+    }
+    class NotificacaoGateway {
+      <<interface>>
+      +enviarComprovante(e)
+    }
+    class sigaaRest
+    class sigaaFake
+    class emailNodemailer
+    class emailConsole
+  }
+  namespace model {
+    class calendario {
+      <<module>>
+      +dataPrevista(data, dias) String
+    }
+    class RegraNegocioError
+  }
+  EmprestimoPage ..> rotasEmprestimos : HTTP JSON
+  rotasEmprestimos --> emprestimoService
+  emprestimoService --> situacaoUsuarioService
+  emprestimoService --> parametroService
+  emprestimoService --> exemplarRepository
+  emprestimoService --> emprestimoRepository
+  emprestimoService --> reservaRepository
+  emprestimoService --> NotificacaoGateway
+  situacaoUsuarioService --> VinculoGateway
+  situacaoUsuarioService --> usuarioRepository
+  situacaoUsuarioService --> multaRepository
+  situacaoUsuarioService --> emprestimoRepository
+  parametroService --> parametroRepository
+  VinculoGateway <|.. sigaaRest
+  VinculoGateway <|.. sigaaFake
+  NotificacaoGateway <|.. emailNodemailer
+  NotificacaoGateway <|.. emailConsole
+  emprestimoService ..> calendario
+  emprestimoService ..> RegraNegocioError

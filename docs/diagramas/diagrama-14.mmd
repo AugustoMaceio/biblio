@@ -1,0 +1,41 @@
+sequenceDiagram
+  actor Us as Usuário
+  participant Tela as :TelaRenovacao
+  participant Ctrl as :Controlador<br/>RenovarEmprestimo
+  participant Sigaa as :SigaaGateway
+  participant U as :Usuario
+  participant It as :ItemEmprestimo
+  participant Ob as :Obra
+  participant Mail as :EmailGateway
+  Us->>Tela: listarEmprestimos()
+  Tela->>Ctrl: listarItensAtivos(matricula)
+  Ctrl->>Sigaa: consultarVinculo(matricula)
+  alt SIGAA indisponível ou vínculo inativo (FE03, FE01)
+    Ctrl-->>Tela: erro
+  else vínculo ativo
+    Ctrl->>U: possuiPendencia()
+    alt com pendências (FE02)
+      Ctrl-->>Tela: erro com as pendências
+    else sem pendências
+      Ctrl-->>Tela: itens ativos
+    end
+  end
+  Us->>Tela: selecionarItens(ids)
+  Us->>Tela: renovar()
+  Tela->>Ctrl: renovar(ids)
+  loop para cada item selecionado
+    Ctrl->>It: podeRenovar(maximo)
+    Ctrl->>Ob: possuiReservaAguardando()
+    alt limite atingido ou obra reservada (FA01, FE04, FE05)
+      Ctrl->>Ctrl: registrar recusa com o motivo
+    else pode renovar
+      Ctrl->>U: prazo()
+      Ctrl->>Ctrl: novaData = max(dataPrevista, hoje + prazo)
+      Ctrl->>It: renovar(novaData)
+    end
+  end
+  opt algum item renovado
+    Ctrl->>Mail: enviarComprovanteRenovacao(usuario, renovados)
+  end
+  Ctrl-->>Tela: renovados e recusados
+  Tela-->>Us: novas datas e motivos das recusas

@@ -1,0 +1,86 @@
+classDiagram
+  direction LR
+  class TelaEmprestimo {
+    <<boundary>>
+    +informarUsuario(matricula)
+    +informarExemplar(tombo)
+    +removerExemplar(tombo)
+    +confirmar()
+    +exibirMensagem(msg)
+  }
+  class SigaaGateway {
+    <<boundary>>
+    +consultarVinculo(matricula) Vinculo
+  }
+  class EmailGateway {
+    <<boundary>>
+    +enviarComprovante(Emprestimo e)
+  }
+  class ControladorRealizarEmprestimo {
+    <<control>>
+    +identificarUsuario(matricula) Usuario
+    +adicionarExemplar(tombo) Date
+    +confirmarEmprestimo() Emprestimo
+  }
+  class Usuario {
+    <<entity>>
+    -String matricula
+    -String nome
+    -String email
+    -Categoria categoria
+    +possuiPendencia() Boolean
+    +qtdEmprestimosAtivos() int
+    +limite() int
+  }
+  class Emprestimo {
+    <<entity>>
+    -Date dataEmprestimo
+    -String registradoPor
+    +adicionarItem(Exemplar ex)
+  }
+  class ItemEmprestimo {
+    <<entity>>
+    -Date dataPrevista
+    -Date dataDevolucao
+  }
+  class Obra {
+    <<entity>>
+    -String titulo
+    -String autor
+    -String isbn
+  }
+  class Exemplar {
+    <<entity>>
+    -String tombo
+    -SituacaoExemplar situacao
+    -Boolean consultaLocal
+    +estaDisponivel() Boolean
+    +emprestar()
+  }
+  class Reserva {
+    <<entity>>
+    -Date dataReserva
+    -DateTime disponivelAte
+    -SituacaoReserva situacao
+  }
+  class Multa {
+    <<entity>>
+    -int diasAtraso
+    -Decimal valor
+    -SituacaoMulta situacao
+  }
+  TelaEmprestimo --> ControladorRealizarEmprestimo
+  ControladorRealizarEmprestimo --> SigaaGateway
+  ControladorRealizarEmprestimo --> EmailGateway
+  ControladorRealizarEmprestimo --> Usuario
+  ControladorRealizarEmprestimo --> Emprestimo
+  ControladorRealizarEmprestimo --> Exemplar
+  Usuario "1" -- "0..*" Emprestimo : realiza
+  Emprestimo "1" *-- "1..*" ItemEmprestimo
+  ItemEmprestimo "0..*" --> "1" Exemplar
+  Exemplar "1..*" --> "1" Obra : é cópia de
+  Usuario "1" -- "0..*" Reserva
+  Reserva "0..*" --> "1" Obra : reserva
+  Reserva "0..*" --> "0..1" Exemplar : separado
+  Usuario "1" -- "0..*" Multa
+  Multa "0..1" --> "1" ItemEmprestimo : gerada por

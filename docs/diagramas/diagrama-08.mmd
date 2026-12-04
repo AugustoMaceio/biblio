@@ -1,0 +1,44 @@
+sequenceDiagram
+  actor Bib as Bibliotecário
+  participant Tela as :TelaDevolucao
+  participant Ctrl as :Controlador<br/>RealizarDevolucao
+  participant It as :ItemEmprestimo
+  participant Calc as :CalculadoraMulta
+  participant Ob as :Obra
+  participant Res as :Reserva
+  participant Ex as :Exemplar
+  participant Mail as :EmailGateway
+  Note over Bib,Tela: Passos 3 a 5
+  loop para cada exemplar
+    Bib->>Tela: informarExemplar(tombo)
+    Tela->>Ctrl: localizarItem(tombo)
+    alt sem empréstimo ativo (FE01, FE02)
+      Ctrl-->>Tela: erro com o motivo
+    else empréstimo ativo
+      Ctrl->>It: diasAtraso(hoje)
+      It-->>Ctrl: dias
+      Ctrl-->>Tela: item (usuário, título, atraso)
+    end
+  end
+  Bib->>Tela: confirmar()
+  Tela->>Ctrl: confirmarDevolucao()
+  loop para cada item
+    Ctrl->>It: registrarDevolucao(hoje)
+    opt dias > 0 (FA01, «extend» Calcular Multa)
+      Ctrl->>Calc: calcular(item, hoje)
+      Calc-->>Ctrl: multa
+    end
+    Ctrl->>Ob: proximaReserva()
+    alt há reserva aguardando (FA02)
+      Ob-->>Ctrl: reserva
+      Ctrl->>Res: disponibilizar(ex, agora + 48h)
+      Ctrl->>Ex: separarPara(reserva)
+      Ctrl->>Mail: avisarReservaDisponivel(reserva)
+    else fila vazia
+      Ob-->>Ctrl: nenhuma
+      Ctrl->>Ex: liberar()
+    end
+  end
+  Ctrl->>Mail: enviarComprovanteDevolucao(usuario, itens, multas)
+  Ctrl-->>Tela: resumo
+  Tela-->>Bib: devolvidos, multas e exemplares a separar

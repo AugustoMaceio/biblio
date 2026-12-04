@@ -1,0 +1,57 @@
+classDiagram
+  direction LR
+  class TelaRenovacao {
+    <<boundary>>
+    +listarEmprestimos()
+    +selecionarItens(ids)
+    +renovar()
+  }
+  class SigaaGateway {
+    <<boundary>>
+    +consultarVinculo(matricula) Vinculo
+  }
+  class EmailGateway {
+    <<boundary>>
+    +enviarComprovanteRenovacao(usuario, itens)
+  }
+  class ControladorRenovarEmprestimo {
+    <<control>>
+    +listarItensAtivos(matricula) ItemEmprestimo[]
+    +renovar(ids) ResultadoRenovacao
+  }
+  class Usuario {
+    <<entity>>
+    -String matricula
+    -Categoria categoria
+    +possuiPendencia() Boolean
+    +prazo() int
+  }
+  class ItemEmprestimo {
+    <<entity>>
+    -Date dataPrevista
+    -int renovacoes
+    +podeRenovar(int maximo) Boolean
+    +renovar(Date novaData)
+  }
+  class Exemplar {
+    <<entity>>
+    -String tombo
+  }
+  class Obra {
+    <<entity>>
+    -String titulo
+    +possuiReservaAguardando() Boolean
+  }
+  class Reserva {
+    <<entity>>
+    -SituacaoReserva situacao
+  }
+  TelaRenovacao --> ControladorRenovarEmprestimo
+  ControladorRenovarEmprestimo --> SigaaGateway
+  ControladorRenovarEmprestimo --> EmailGateway
+  ControladorRenovarEmprestimo --> Usuario
+  ControladorRenovarEmprestimo --> ItemEmprestimo
+  ControladorRenovarEmprestimo --> Obra
+  ItemEmprestimo "0..*" --> "1" Exemplar
+  Exemplar "1..*" --> "1" Obra : é cópia de
+  Reserva "0..*" --> "1" Obra : reserva

@@ -1,0 +1,27 @@
+sequenceDiagram
+  actor Bib as Bibliotecário
+  participant Tela as :TelaEmprestimo
+  participant Ctrl as :Controlador<br/>RealizarEmprestimo
+  participant Sigaa as :SigaaGateway
+  participant U as :Usuario
+  Bib->>Tela: informarUsuario(matricula)
+  Tela->>Ctrl: identificarUsuario(matricula)
+  Ctrl->>Sigaa: consultarVinculo(matricula)
+  alt SIGAA indisponível (FE05)
+    Sigaa-->>Ctrl: falha / tempo esgotado
+    Ctrl-->>Tela: erro "SIGAA indisponível" (tentar de novo)
+  else resposta recebida
+    Sigaa-->>Ctrl: vinculo
+    alt vínculo inativo (FE01)
+      Ctrl-->>Tela: erro "Sem vínculo ativo"
+    else vínculo ativo
+      Ctrl->>U: possuiPendencia()
+      alt com pendências (FE02)
+        U-->>Ctrl: true
+        Ctrl-->>Tela: erro com a lista de pendências
+      else sem pendências
+        U-->>Ctrl: false
+        Ctrl-->>Tela: dadosUsuario
+      end
+    end
+  end

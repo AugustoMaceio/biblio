@@ -1,0 +1,20 @@
+flowchart LR
+  Bib([Bibliotecário])
+  Tela[":TelaDevolucao"]
+  Ctrl[":ControladorRealizar<br/>Devolucao"]
+  It[":ItemEmprestimo"]
+  Calc[":CalculadoraMulta"]
+  Ob[":Obra"]
+  Res[":Reserva"]
+  Ex[":Exemplar"]
+  Mail[":EmailGateway"]
+  Bib -->|"1: informarExemplar(t)<br/>2: confirmar()"| Tela
+  Tela -->|"1.1: localizarItem(t)<br/>2.1: confirmarDevolucao()"| Ctrl
+  Ctrl -->|"1.1.1: diasAtraso(hoje)<br/>2.1.1: registrarDevolucao(hoje)"| It
+  Ctrl -->|"2.1.2: calcular(item, hoje)"| Calc
+  Ctrl -->|"2.1.3: proximaReserva()"| Ob
+  Ctrl -->|"2.1.4: disponibilizar(ex, ate)"| Res
+  Ctrl -->|"2.1.5: separarPara(r)<br/>2.1.6: liberar()"| Ex
+  Ctrl -->|"2.1.7: avisarReservaDisponivel(r)<br/>2.1.8: enviarComprovanteDevolucao(...)"| Mail
+  classDef obj fill:#eef2f7,stroke:#555,color:#000
+  class Tela,Ctrl,It,Calc,Ob,Res,Ex,Mail obj

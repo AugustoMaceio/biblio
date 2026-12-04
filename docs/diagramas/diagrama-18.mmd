@@ -1,0 +1,62 @@
+classDiagram
+  direction TB
+  class DevolucaoPage {
+    <<novo>>
+    -itens
+    +adicionar()
+    +remover(tombo)
+    +confirmar()
+  }
+  class rotasDevolucoes {
+    <<novo>>
+    +POST /api/devolucoes/exemplar
+    +POST /api/devolucoes
+  }
+  class devolucaoService {
+    <<novo>>
+    +consultarItem(tombos, tombo) ItemDevolucao
+    +confirmar(tombos, bibliotecario) Resumo
+  }
+  class multa {
+    <<novo>>
+    +diasAtraso(dataPrevista, hoje) int
+    +calcularMulta(dias, valorDia) Decimal
+  }
+  class emprestimoRepository {
+    <<module>>
+    +itemAtivoPorTombo(tombo)
+    +registrarDevolucao(itemId, data)
+  }
+  class multaRepository {
+    <<module>>
+    +criar(usuarioId, itemId, dias, valor)
+  }
+  class reservaRepository {
+    <<module>>
+    +proximaAguardando(obraId)
+    +disponibilizar(id, exemplarId, ate)
+  }
+  class exemplarRepository {
+    <<module>>
+    +marcarDisponivel(id)
+    +marcarReservado(id)
+  }
+  class parametroService {
+    <<module>>
+    +valorMultaDia() Decimal
+    +horasReserva() int
+  }
+  class NotificacaoGateway {
+    <<interface>>
+    +enviarComprovanteDevolucao(usuario, itens, multas)
+    +avisarReservaDisponivel(reserva)
+  }
+  DevolucaoPage ..> rotasDevolucoes : HTTP JSON
+  rotasDevolucoes --> devolucaoService
+  devolucaoService ..> multa
+  devolucaoService --> emprestimoRepository
+  devolucaoService --> multaRepository
+  devolucaoService --> reservaRepository
+  devolucaoService --> exemplarRepository
+  devolucaoService --> parametroService
+  devolucaoService --> NotificacaoGateway

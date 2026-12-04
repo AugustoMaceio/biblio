@@ -1,0 +1,39 @@
+flowchart LR
+  U([Usuário<br/>Aluno · Professor · Técnico])
+  B([Bibliotecário])
+  ADM([Administrador])
+  S([SIGAA<br/>«sistema»])
+  M([Serviço de E-mail<br/>«sistema»])
+  subgraph SIS["SIBI-IFAL"]
+    C0(Consultar Acervo)
+    UC01(UC01 Realizar Empréstimo)
+    UC02(UC02 Realizar Devolução)
+    UC03(UC03 Reservar Exemplar)
+    UC04(UC04 Renovar Empréstimo)
+    UCV(Verificar Situação do Usuário)
+    UCM(Calcular Multa)
+    UCP(Manter Parâmetros)
+  end
+  U --- C0
+  U --- UC03
+  U --- UC04
+  B --- UC01
+  B --- UC02
+  ADM --- UCP
+  UC01 -.->|«include»| UCV
+  UC03 -.->|«include»| UCV
+  UC04 -.->|«include»| UCV
+  UCM -.->|«extend»<br/>devolução em atraso| UC02
+  UCV --- S
+  UC01 --- M
+  UC02 --- M
+  UC03 --- M
+  UC04 --- M
+  classDef actor fill:#fff7e6,stroke:#b36b00,color:#000
+  classDef sys fill:#eef2f7,stroke:#555,color:#000
+  classDef mvp fill:#e3f2e1,stroke:#2f7d32,color:#000
+  classDef spec fill:#e8f0fb,stroke:#2b5fa8,color:#000
+  class U,B,ADM actor
+  class S,M sys
+  class UC01,UCV mvp
+  class UC02,UC03,UC04,UCM spec

@@ -1,0 +1,51 @@
+classDiagram
+  direction TB
+  class MeusEmprestimosPage {
+    <<novo>>
+    -selecionados
+    +renovar()
+  }
+  class rotasRenovacoes {
+    <<novo>>
+    +GET /api/meus-emprestimos
+    +POST /api/renovacoes
+  }
+  class renovacaoService {
+    <<novo>>
+    +listar(matricula) Item[]
+    +renovar(matricula, itemIds) Resultado
+  }
+  class situacaoUsuarioService {
+    <<module>>
+    +verificar(matricula) Usuario
+  }
+  class parametroService {
+    <<module>>
+    +prazo(categoria) int
+    +maximoRenovacoes() int
+  }
+  class calendario {
+    <<module>>
+    +dataPrevista(data, dias) String
+  }
+  class emprestimoRepository {
+    <<module>>
+    +itensAtivosDoUsuario(usuarioId)
+    +renovar(itemId, novaData, maximo)
+  }
+  class reservaRepository {
+    <<module>>
+    +existeAguardando(obraId)
+  }
+  class NotificacaoGateway {
+    <<interface>>
+    +enviarComprovanteRenovacao(usuario, itens)
+  }
+  MeusEmprestimosPage ..> rotasRenovacoes : HTTP JSON
+  rotasRenovacoes --> renovacaoService
+  renovacaoService --> situacaoUsuarioService
+  renovacaoService --> parametroService
+  renovacaoService ..> calendario
+  renovacaoService --> emprestimoRepository
+  renovacaoService --> reservaRepository
+  renovacaoService --> NotificacaoGateway

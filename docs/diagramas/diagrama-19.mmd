@@ -1,0 +1,72 @@
+classDiagram
+  direction TB
+  class AcervoPage {
+    <<novo>>
+    +buscar(texto)
+    +reservar(obraId)
+  }
+  class MinhasReservasPage {
+    <<novo>>
+    +cancelar(reservaId)
+  }
+  class rotasReservas {
+    <<novo>>
+    +GET /api/obras
+    +GET /api/obras/:id
+    +GET /api/reservas/previa
+    +POST /api/reservas
+    +GET /api/reservas
+    +DELETE /api/reservas/:id
+  }
+  class rotasAuth {
+    <<module>>
+    +POST /api/usuario/login
+  }
+  class reservaService {
+    <<novo>>
+    +consultarObra(obraId)
+    +previa(matricula, obraId) int
+    +reservar(matricula, obraId) Reserva
+    +cancelar(matricula, reservaId)
+    +expirarVencidas(agora)
+  }
+  class expirarReservas {
+    <<novo>>
+    +iniciar(intervaloMin)
+  }
+  class situacaoUsuarioService {
+    <<module>>
+    +verificar(matricula) Usuario
+  }
+  class obraRepository {
+    <<novo>>
+    +buscar(texto)
+    +resumo(obraId)
+  }
+  class reservaRepository {
+    <<module>>
+    +criar(usuarioId, obraId)
+    +ativaDoUsuario(usuarioId, obraId)
+    +doUsuario(usuarioId)
+    +cancelar(id)
+    +vencidas(agora)
+  }
+  class VinculoGateway {
+    <<interface>>
+    +consultarVinculo(matricula) Vinculo
+    +autenticar(matricula, senha) Vinculo
+  }
+  class NotificacaoGateway {
+    <<interface>>
+    +enviarConfirmacaoReserva(reserva, posicao)
+  }
+  AcervoPage ..> rotasReservas : HTTP JSON
+  MinhasReservasPage ..> rotasReservas : HTTP JSON
+  rotasReservas --> reservaService
+  rotasAuth --> VinculoGateway
+  expirarReservas --> reservaService
+  reservaService --> situacaoUsuarioService
+  reservaService --> obraRepository
+  reservaService --> reservaRepository
+  reservaService --> NotificacaoGateway
+  situacaoUsuarioService --> VinculoGateway

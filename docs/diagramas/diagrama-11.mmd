@@ -1,0 +1,48 @@
+sequenceDiagram
+  actor Us as Usuário
+  participant Tela as :TelaReserva
+  participant Ctrl as :Controlador<br/>ReservarExemplar
+  participant Sigaa as :SigaaGateway
+  participant U as :Usuario
+  participant Ob as :Obra
+  participant Res as :Reserva
+  participant Mail as :EmailGateway
+  Us->>Tela: selecionarObra(obraId)
+  Tela->>Ctrl: consultarObra(obraId)
+  Ctrl-->>Tela: obra (disponíveis, emprestados, fila)
+  Us->>Tela: solicitarReserva()
+  Tela->>Ctrl: solicitarReserva(obraId)
+  Ctrl->>Sigaa: consultarVinculo(matricula)
+  alt SIGAA indisponível ou vínculo inativo (FE03, FE01)
+    Sigaa-->>Ctrl: falha / inativo
+    Ctrl-->>Tela: erro
+  else vínculo ativo
+    Sigaa-->>Ctrl: vinculo
+    Ctrl->>U: possuiPendencia()
+    alt com pendências (FE02)
+      U-->>Ctrl: true
+      Ctrl-->>Tela: erro com as pendências
+    else sem pendências
+      U-->>Ctrl: false
+      Ctrl->>Ob: somenteConsultaLocal()
+      Ctrl->>Ob: exemplaresDisponiveis()
+      alt há exemplar na estante (FA01) ou só consulta local (FE04)
+        Ctrl-->>Tela: aviso "retire no balcão" / "não reservável"
+      else nenhum disponível
+        Ctrl->>U: temReservaAtiva(obra)
+        Ctrl->>U: temExemplarEmprestado(obra)
+        opt já reservada ou emprestada (FE05)
+          Ctrl-->>Tela: erro com o motivo
+        end
+        Ctrl->>Ob: tamanhoDaFila()
+        Ob-->>Ctrl: n
+        Ctrl-->>Tela: posição n + 1
+      end
+    end
+  end
+  Us->>Tela: confirmar()
+  Tela->>Ctrl: confirmarReserva()
+  Ctrl->>Res: create(usuario, obra, AGUARDANDO)
+  Ctrl->>Mail: enviarConfirmacaoReserva(reserva, posicao)
+  Ctrl-->>Tela: reserva
+  Tela-->>Us: reserva confirmada e posição na fila

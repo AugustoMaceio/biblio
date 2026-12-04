@@ -1,0 +1,18 @@
+flowchart LR
+  Us([Usuário])
+  Tela[":TelaRenovacao"]
+  Ctrl[":ControladorRenovar<br/>Emprestimo"]
+  Sigaa[":SigaaGateway"]
+  U[":Usuario"]
+  It[":ItemEmprestimo"]
+  Ob[":Obra"]
+  Mail[":EmailGateway"]
+  Us -->|"1: listarEmprestimos()<br/>2: renovar()"| Tela
+  Tela -->|"1.1: listarItensAtivos(m)<br/>2.1: renovar(ids)"| Ctrl
+  Ctrl -->|"1.1.1: consultarVinculo(m)"| Sigaa
+  Ctrl -->|"1.1.2: possuiPendencia()<br/>2.1.3: prazo()"| U
+  Ctrl -->|"2.1.1: podeRenovar(max)<br/>2.1.4: renovar(novaData)"| It
+  Ctrl -->|"2.1.2: possuiReservaAguardando()"| Ob
+  Ctrl -->|"2.1.5: enviarComprovanteRenovacao(...)"| Mail
+  classDef obj fill:#eef2f7,stroke:#555,color:#000
+  class Tela,Ctrl,Sigaa,U,It,Ob,Mail obj

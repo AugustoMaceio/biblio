@@ -1,0 +1,62 @@
+classDiagram
+  direction LR
+  class TelaReserva {
+    <<boundary>>
+    +selecionarObra(obraId)
+    +solicitarReserva()
+    +confirmar()
+    +cancelar(reservaId)
+  }
+  class SigaaGateway {
+    <<boundary>>
+    +consultarVinculo(matricula) Vinculo
+  }
+  class EmailGateway {
+    <<boundary>>
+    +enviarConfirmacaoReserva(Reserva r, int posicao)
+  }
+  class ControladorReservarExemplar {
+    <<control>>
+    +consultarObra(obraId) Obra
+    +solicitarReserva(obraId) int
+    +confirmarReserva() Reserva
+    +cancelarReserva(reservaId)
+  }
+  class Usuario {
+    <<entity>>
+    -String matricula
+    -Categoria categoria
+    +possuiPendencia() Boolean
+    +temReservaAtiva(Obra o) Boolean
+    +temExemplarEmprestado(Obra o) Boolean
+  }
+  class Obra {
+    <<entity>>
+    -String titulo
+    -String autor
+    +exemplaresDisponiveis() int
+    +somenteConsultaLocal() Boolean
+    +tamanhoDaFila() int
+  }
+  class Exemplar {
+    <<entity>>
+    -SituacaoExemplar situacao
+    -Boolean consultaLocal
+  }
+  class Reserva {
+    <<entity>>
+    -DateTime dataReserva
+    -DateTime disponivelAte
+    -SituacaoReserva situacao
+    +cancelar()
+  }
+  TelaReserva --> ControladorReservarExemplar
+  ControladorReservarExemplar --> SigaaGateway
+  ControladorReservarExemplar --> EmailGateway
+  ControladorReservarExemplar --> Usuario
+  ControladorReservarExemplar --> Obra
+  ControladorReservarExemplar --> Reserva
+  Obra "1" -- "1..*" Exemplar : possui
+  Usuario "1" -- "0..*" Reserva : faz
+  Reserva "0..*" --> "1" Obra : reserva
+  Reserva "0..*" --> "0..1" Exemplar : separado

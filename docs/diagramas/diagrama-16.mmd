@@ -1,0 +1,25 @@
+flowchart TB
+  subgraph FRONT["frontend (React + Vite)"]
+    direction TB
+    V["pages<br/>(Login, Emprestimo)"]
+    A["api.js<br/>(cliente HTTP)"]
+  end
+  subgraph BACK["backend/src (Node.js + Express)"]
+    direction TB
+    C["routes"]
+    S["services"]
+    R["repositories"]
+    I["integration"]
+    D["db<br/>(PostgreSQL, migrações)"]
+    M["model"]
+  end
+  V -.-> A
+  A -.->|"HTTP JSON /api"| C
+  C -.-> S
+  S -.-> R
+  S -.-> I
+  S -.-> M
+  R -.-> D
+  I -.-> M
+  classDef p fill:#eef2f7,stroke:#444,color:#000
+  class V,A,C,S,R,I,D,M p

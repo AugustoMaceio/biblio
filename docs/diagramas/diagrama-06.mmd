@@ -1,0 +1,18 @@
+flowchart LR
+  Bib([Bibliotecário])
+  Tela[":TelaEmprestimo"]
+  Ctrl[":ControladorRealizar<br/>Emprestimo"]
+  Sigaa[":SigaaGateway"]
+  U[":Usuario"]
+  Ex[":Exemplar"]
+  Emp[":Emprestimo"]
+  Mail[":EmailGateway"]
+  Bib -->|"1: informarUsuario(m)<br/>2: informarExemplar(t)<br/>3: confirmar()"| Tela
+  Tela -->|"1.1: identificarUsuario(m)<br/>2.1: adicionarExemplar(t)<br/>3.1: confirmarEmprestimo()"| Ctrl
+  Ctrl -->|"1.1.1: consultarVinculo(m)"| Sigaa
+  Ctrl -->|"1.1.2: possuiPendencia()<br/>2.1.2: qtdEmprestimosAtivos()"| U
+  Ctrl -->|"2.1.1: estaDisponivel()<br/>3.1.3: emprestar()"| Ex
+  Ctrl -->|"3.1.1: create(usuario)<br/>3.1.2: adicionarItem(ex)"| Emp
+  Ctrl -->|"3.1.4: enviarComprovante(e)"| Mail
+  classDef obj fill:#eef2f7,stroke:#555,color:#000
+  class Tela,Ctrl,Sigaa,U,Ex,Emp,Mail obj

@@ -1,0 +1,64 @@
+erDiagram
+  USUARIO ||--o{ EMPRESTIMO : realiza
+  EMPRESTIMO ||--|{ ITEM_EMPRESTIMO : contem
+  EXEMPLAR ||--o{ ITEM_EMPRESTIMO : "emprestado em"
+  OBRA ||--|{ EXEMPLAR : possui
+  USUARIO ||--o{ RESERVA : faz
+  OBRA ||--o{ RESERVA : "reservada em"
+  EXEMPLAR |o--o{ RESERVA : "separado para"
+  USUARIO ||--o{ MULTA : deve
+  ITEM_EMPRESTIMO ||--o| MULTA : gera
+  USUARIO {
+    bigint id PK
+    text matricula UK
+    text nome
+    text email
+    text categoria
+    timestamptz atualizado_em
+  }
+  OBRA {
+    bigint id PK
+    text titulo
+    text autor
+    text isbn
+  }
+  EXEMPLAR {
+    bigint id PK
+    text tombo UK
+    bigint obra_id FK
+    text situacao
+    boolean consulta_local
+  }
+  EMPRESTIMO {
+    bigint id PK
+    bigint usuario_id FK
+    date data_emprestimo
+    text registrado_por
+    timestamptz registrado_em
+  }
+  ITEM_EMPRESTIMO {
+    bigint id PK
+    bigint emprestimo_id FK
+    bigint exemplar_id FK
+    date data_prevista
+    date data_devolucao
+    integer renovacoes "previsto (UC04)"
+  }
+  RESERVA {
+    bigint id PK
+    bigint usuario_id FK
+    bigint obra_id FK
+    bigint exemplar_id FK
+    timestamptz data_reserva
+    timestamptz disponivel_ate
+    text situacao
+  }
+  MULTA {
+    bigint id PK
+    bigint usuario_id FK
+    bigint item_emprestimo_id FK
+    integer dias_atraso
+    numeric valor
+    text situacao
+    timestamptz gerada_em
+  }

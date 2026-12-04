@@ -1,0 +1,31 @@
+sequenceDiagram
+  actor Bib as Bibliotecário
+  participant Tela as :TelaEmprestimo
+  participant Ctrl as :Controlador<br/>RealizarEmprestimo
+  participant U as :Usuario
+  participant Ex as :Exemplar
+  participant Emp as :Emprestimo
+  participant Mail as :EmailGateway
+  Note over Bib,Tela: Passos 5 a 7
+  loop para cada exemplar
+    Bib->>Tela: informarExemplar(tombo)
+    Tela->>Ctrl: adicionarExemplar(tombo)
+    Ctrl->>Ex: estaDisponivel()
+    Ex-->>Ctrl: true
+    Ctrl->>U: qtdEmprestimosAtivos()
+    U-->>Ctrl: qtd
+    opt qtd >= limite() (FE03)
+      Ctrl-->>Tela: erro "Limite atingido"
+    end
+    Ctrl-->>Tela: dataPrevista
+  end
+  Bib->>Tela: confirmar()
+  Tela->>Ctrl: confirmarEmprestimo()
+  Ctrl->>Emp: create(usuario)
+  loop para cada exemplar
+    Ctrl->>Emp: adicionarItem(ex)
+    Ctrl->>Ex: emprestar()
+  end
+  Ctrl->>Mail: enviarComprovante(emprestimo)
+  Ctrl-->>Tela: emprestimo
+  Tela-->>Bib: comprovante

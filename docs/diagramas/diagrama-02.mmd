@@ -1,0 +1,42 @@
+flowchart TD
+  classDef bar fill:#000,stroke:#000,color:#000
+  classDef ini fill:#000,stroke:#000,color:#000
+  I((" ")):::ini
+  subgraph LU["Usuário"]
+    a1[Solicitar empréstimo no balcão]
+    a2[Utilizar o exemplar e devolvê-lo]
+  end
+  subgraph LB["Bibliotecário"]
+    b1[Informar matrícula]
+    b2[Informar tombo do exemplar]
+  end
+  subgraph LS["Sistema"]
+    s1[Consultar vínculo no SIGAA]
+    d1{Vínculo ativo<br/>e sem pendências?}
+    d2{Exemplar disponível<br/>e limite não atingido?}
+    f1[" "]:::bar
+    s2[Registrar empréstimo]
+    s3[Enviar comprovante por e-mail]
+    f2[" "]:::bar
+    s4[Registrar devolução]
+    d3{Devolução<br/>em atraso?}
+    s5[Gerar multa - RN04]
+    d4{Existe reserva<br/>para a obra?}
+    s6[Notificar próximo da fila - RN07]
+    s7[Marcar exemplar como Disponível]
+    r1[Exibir pendências do usuário]
+    r2[Exibir motivo da recusa]
+  end
+  F(((" "))):::ini
+  I --> a1 --> b1 --> s1 --> d1
+  d1 -->|"[não]"| r1 --> F
+  d1 -->|"[sim]"| b2 --> d2
+  d2 -->|"[não]"| r2 --> F
+  d2 -->|"[sim]"| f1
+  f1 --> s2 --> f2
+  f1 --> s3 --> f2
+  f2 --> a2 --> s4 --> d3
+  d3 -->|"[sim]"| s5 --> d4
+  d3 -->|"[não]"| d4
+  d4 -->|"[sim]"| s6 --> F
+  d4 -->|"[não]"| s7 --> F

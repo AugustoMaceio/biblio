@@ -1,0 +1,78 @@
+classDiagram
+  direction LR
+  class TelaDevolucao {
+    <<boundary>>
+    +informarExemplar(tombo)
+    +removerExemplar(tombo)
+    +confirmar()
+    +exibirResumo(resumo)
+  }
+  class EmailGateway {
+    <<boundary>>
+    +enviarComprovanteDevolucao(usuario, itens, multas)
+    +avisarReservaDisponivel(Reserva r)
+  }
+  class ControladorRealizarDevolucao {
+    <<control>>
+    +localizarItem(tombo) ItemEmprestimo
+    +confirmarDevolucao() Resumo
+  }
+  class CalculadoraMulta {
+    <<control>>
+    +calcular(ItemEmprestimo item, Date hoje) Multa
+  }
+  class ItemEmprestimo {
+    <<entity>>
+    -Date dataPrevista
+    -Date dataDevolucao
+    +diasAtraso(Date hoje) int
+    +registrarDevolucao(Date hoje)
+  }
+  class Emprestimo {
+    <<entity>>
+    -Date dataEmprestimo
+  }
+  class Usuario {
+    <<entity>>
+    -String nome
+    -String email
+  }
+  class Exemplar {
+    <<entity>>
+    -String tombo
+    -SituacaoExemplar situacao
+    +liberar()
+    +separarPara(Reserva r)
+  }
+  class Obra {
+    <<entity>>
+    -String titulo
+    +proximaReserva() Reserva
+  }
+  class Reserva {
+    <<entity>>
+    -DateTime disponivelAte
+    -SituacaoReserva situacao
+    +disponibilizar(Exemplar ex, DateTime ate)
+  }
+  class Multa {
+    <<entity>>
+    -int diasAtraso
+    -Decimal valor
+    -SituacaoMulta situacao
+  }
+  TelaDevolucao --> ControladorRealizarDevolucao
+  ControladorRealizarDevolucao --> ItemEmprestimo
+  ControladorRealizarDevolucao --> Exemplar
+  ControladorRealizarDevolucao --> Obra
+  ControladorRealizarDevolucao --> Reserva
+  ControladorRealizarDevolucao --> CalculadoraMulta
+  ControladorRealizarDevolucao --> EmailGateway
+  CalculadoraMulta --> Multa
+  Usuario "1" -- "0..*" Emprestimo : realiza
+  Emprestimo "1" *-- "1..*" ItemEmprestimo
+  ItemEmprestimo "0..*" --> "1" Exemplar
+  Exemplar "1..*" --> "1" Obra : é cópia de
+  Reserva "0..*" --> "1" Obra : reserva
+  Reserva "0..*" --> "0..1" Exemplar : separado
+  Multa "0..1" --> "1" ItemEmprestimo : gerada por

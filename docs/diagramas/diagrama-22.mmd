@@ -1,0 +1,19 @@
+flowchart LR
+  NAV(["Navegador<br/>(bibliotecário)"])
+  subgraph HOST["Docker Compose"]
+    direction LR
+    FE["frontend<br/>nginx:alpine<br/>:8080 → 80"]
+    BE["backend<br/>node:22-alpine<br/>:3000"]
+    DB[("db<br/>postgres:17-alpine<br/>:5432")]
+    VOL[/"volume pgdata"/]
+  end
+  SIGAA(["SIGAA<br/>«sistema externo»"])
+  SMTP(["Servidor SMTP<br/>«sistema externo»"])
+  NAV -->|"HTTP :8080"| FE
+  FE -->|"/api → backend:3000"| BE
+  BE -->|"TCP 5432 (pg)"| DB
+  DB --- VOL
+  BE -.->|"HTTPS (SIGAA_FAKE=0)"| SIGAA
+  BE -.->|"SMTP (EMAIL_FAKE=0)"| SMTP
+  classDef c fill:#eef2f7,stroke:#444,color:#000
+  class FE,BE,DB c
