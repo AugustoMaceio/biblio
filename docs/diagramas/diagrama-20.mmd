@@ -31,7 +31,7 @@ classDiagram
   class emprestimoRepository {
     <<module>>
     +itensAtivosDoUsuario(usuarioId)
-    +renovar(itemId, novaData, maximo)
+    +renovar(itemId, usuarioId, novaData, maximo) Boolean
   }
   class reservaRepository {
     <<module>>
