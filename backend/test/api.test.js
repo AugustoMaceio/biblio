@@ -94,4 +94,57 @@ describe('API HTTP do balcão', () => {
     assert.equal(r.status, 503);
     assert.equal(r.corpo.codigo, 'FE05');
   });
+
+  test('UC03: o bibliotecário vê o acervo, mas as rotas de reserva exigem o papel USUARIO', async () => {
+    assert.equal((await chamar('GET', '/obras?busca=engenharia')).status, 200);
+    assert.equal((await chamar('GET', '/reservas')).status, 403);
+    // A001 leva os três exemplares de "Engenharia de Software" para a obra poder ser reservada.
+    const r = await chamar('POST', '/emprestimos', { matricula: 'A001', tombos: ['T-0001', 'T-0002', 'T-0003'] });
+    assert.equal(r.status, 201);
+  });
+
+  test('UC03: login do usuário pelo SIGAA (P-05)', async () => {
+    assert.equal((await chamar('POST', '/usuario/login', { matricula: 'P001', senha: 'errada' })).status, 401);
+    const fora = await chamar('POST', '/usuario/login', { matricula: 'ERRO', senha: 'ERRO' });
+    assert.equal(fora.status, 503);
+
+    const r = await chamar('POST', '/usuario/login', { matricula: 'P001', senha: 'P001' });
+    assert.equal(r.status, 200);
+    assert.deepEqual(r.corpo, {
+      login: 'P001', matricula: 'P001', nome: 'Paula Professora', categoria: 'PROFESSOR', papel: 'USUARIO',
+    });
+    assert.equal((await chamar('GET', '/me')).corpo.papel, 'USUARIO');
+    // O usuário não usa o balcão.
+    assert.equal((await chamar('POST', '/emprestimos/usuario', { matricula: 'P001' })).status, 403);
+    assert.equal((await chamar('POST', '/devolucoes', { tombos: ['T-0001'] })).status, 403);
+  });
+
+  test('UC03: acervo, prévia, reserva, minhas reservas e cancelamento', async () => {
+    const [obra] = (await chamar('GET', '/obras?busca=engenharia')).corpo;
+    assert.equal(obra.disponiveis, 0);
+    assert.equal(obra.emprestados, 3);
+
+    const previa = await chamar('GET', `/reservas/previa?obraId=${obra.id}`);
+    assert.deepEqual(previa.corpo, { obraId: obra.id, titulo: 'Engenharia de Software', posicao: 1 });
+
+    const criada = await chamar('POST', '/reservas', { obraId: obra.id });
+    assert.equal(criada.status, 201);
+    assert.equal(criada.corpo.situacao, 'AGUARDANDO');
+
+    const repetida = await chamar('POST', '/reservas', { obraId: obra.id });
+    assert.equal(repetida.status, 422);
+    assert.equal(repetida.corpo.codigo, 'FE05');
+
+    const outra = await chamar('GET', '/reservas/previa?obraId=2'); // "Padrões de Projeto" tem exemplar na estante
+    assert.equal(outra.corpo.codigo, 'DISPONIVEL_NA_ESTANTE');
+
+    const minhas = await chamar('GET', '/reservas');
+    assert.deepEqual(minhas.corpo.map((m) => [m.titulo, m.situacao, m.posicao]), [['Engenharia de Software', 'AGUARDANDO', 1]]);
+
+    assert.equal((await chamar('DELETE', `/reservas/${criada.corpo.id}`)).status, 204);
+    const denovo = await chamar('DELETE', `/reservas/${criada.corpo.id}`);
+    assert.equal(denovo.status, 422);
+    assert.equal(denovo.corpo.codigo, 'RESERVA_ENCERRADA');
+    assert.equal((await chamar('DELETE', '/reservas/9999')).status, 404);
+  });
 });

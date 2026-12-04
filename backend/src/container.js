@@ -3,6 +3,7 @@ import { criarRepos } from './repositories/index.js';
 import { criarDevolucaoService } from './services/devolucaoService.js';
 import { criarEmprestimoService } from './services/emprestimoService.js';
 import { criarParametroService } from './services/parametroService.js';
+import { criarReservaService } from './services/reservaService.js';
 import { criarSituacaoUsuarioService } from './services/situacaoUsuarioService.js';
 
 // Liga as camadas. Os testes passam um pool de teste, gateways falsos e um relógio fixo.
@@ -19,5 +20,11 @@ export function criarContainer({ pool, vinculoGateway, notificacaoGateway, hoje 
   const devolucaoService = criarDevolucaoService({
     repos, emTransacao, parametroService, notificacaoGateway, hoje,
   });
-  return { pool, repos, parametroService, situacaoUsuarioService, emprestimoService, devolucaoService };
+  const reservaService = criarReservaService({
+    repos, emTransacao, parametroService, situacaoUsuarioService, notificacaoGateway, hoje,
+  });
+  return {
+    pool, repos, vinculoGateway, hoje,
+    parametroService, situacaoUsuarioService, emprestimoService, devolucaoService, reservaService,
+  };
 }

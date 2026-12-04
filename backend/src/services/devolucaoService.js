@@ -1,6 +1,7 @@
 import { isoData } from '../model/calendario.js';
 import { RegraNegocioError } from '../model/erros.js';
 import { diasAtraso, valorMulta } from '../model/multa.js';
+import { avisarSeparados, prazoDaReserva, repassarExemplar } from './filaReservas.js';
 
 // ControladorRealizarDevolucao «control» (ESP#4.2.1), UC02 Realizar Devolução.
 // API sem estado (ADR-03): a lista de tombos em construção vive no frontend.
@@ -43,19 +44,14 @@ export function criarDevolucaoService({ repos, emTransacao, parametroService, no
       }
       porUsuario.get(i.usuarioId).itens.push(resumoDoItem(i));
     }
-    const envios = [
-      ...[...porUsuario.values()].map((c) => ['comprovante de devolução', c.usuario.email,
-        () => notificacaoGateway.enviarComprovanteDevolucao({ ...c, dataDevolucao })]),
-      ...separados.map((s) => ['aviso de reserva', s.usuario.email,
-        () => notificacaoGateway.avisarReservaDisponivel(s)]),
-    ];
-    for (const [tipo, para, enviar] of envios) {
+    for (const c of porUsuario.values()) {
       try {
-        await enviar();
+        await notificacaoGateway.enviarComprovanteDevolucao({ ...c, dataDevolucao });
       } catch (erro) {
-        console.error(`[devolucao] Falha ao enviar ${tipo} para ${para}:`, erro.message);
+        console.error(`[devolucao] Falha ao enviar comprovante de devolução para ${c.usuario.email}:`, erro.message);
       }
     }
+    await avisarSeparados(notificacaoGateway, separados, 'devolucao');
   }
 
   return {
@@ -75,9 +71,13 @@ export function criarDevolucaoService({ repos, emTransacao, parametroService, no
       const agora = hoje();
       const dataDevolucao = isoData(agora);
       const horas = await parametroService.horasReserva();
-      const disponivelAte = new Date(agora.getTime() + horas * 3_600_000).toISOString();
+      const disponivelAte = prazoDaReserva(agora, horas);
 
       const separados = await emTransacao(async (r) => {
+        // D-02 (feature 006): trava as obras, sempre na mesma ordem, contra uma reserva simultânea.
+        for (const obraId of [...new Set(itens.map((i) => Number(i.obraId)))].sort((a, b) => a - b)) {
+          await r.obras.travar(obraId);
+        }
         const lista = [];
         for (const i of itens) {
           if (!(await r.emprestimos.registrarDevolucao(i.itemId, dataDevolucao))) {
@@ -93,19 +93,8 @@ export function criarDevolucaoService({ repos, emTransacao, parametroService, no
               valor: i.valorMulta, geradaEm: agora.toISOString(),
             }); // FA01 (RN04)
           }
-          const reserva = await r.reservas.proximaAguardando(i.obraId);
-          if (reserva) {
-            await r.reservas.disponibilizar(reserva.id, i.exemplarId, disponivelAte); // FA02 (RN07)
-            await r.exemplares.marcarReservado(i.exemplarId);
-            lista.push({
-              tombo: i.tombo,
-              titulo: i.titulo,
-              disponivelAte,
-              usuario: { matricula: reserva.matricula, nome: reserva.nome, email: reserva.email },
-            });
-          } else {
-            await r.exemplares.marcarDisponivel(i.exemplarId);
-          }
+          const separado = await repassarExemplar(r, i, disponivelAte); // FA02 (RN07)
+          if (separado) lista.push(separado);
         }
         return lista;
       });

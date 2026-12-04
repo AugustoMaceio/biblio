@@ -56,6 +56,19 @@ export function emprestimoRepository(q) {
       return rows[0];
     },
 
+    // UC03, FE05: o usuário está com algum exemplar da obra?
+    async ativoDaObra(usuarioId, obraId) {
+      const { rows } = await q.query(
+        `SELECT ex.tombo FROM item_emprestimo i
+         JOIN emprestimo e ON e.id = i.emprestimo_id
+         JOIN exemplar ex ON ex.id = i.exemplar_id
+         WHERE e.usuario_id = $1 AND ex.obra_id = $2 AND i.data_devolucao IS NULL
+         LIMIT 1`,
+        [usuarioId, obraId],
+      );
+      return rows[0];
+    },
+
     // Só grava se o item ainda estiver ativo; false = outro balcão devolveu antes (FE03).
     async registrarDevolucao(itemId, dataDevolucao) {
       const r = await q.query(

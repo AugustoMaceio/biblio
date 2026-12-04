@@ -51,12 +51,25 @@ export function textoAvisoReserva(s) {
   ].join('\n');
 }
 
+// UC03: confirmação da reserva com a posição na fila (P-10).
+export function textoConfirmacaoReserva(r) {
+  return [
+    `Olá, ${r.usuario.nome}.`,
+    '',
+    `Sua reserva de "${r.titulo}" foi registrada. Você é o ${r.posicao}º da fila.`,
+    'Quando um exemplar for devolvido para você, avisaremos por e-mail e ele ficará separado no balcão por 48 horas.',
+    '',
+    'SIBI-IFAL',
+  ].join('\n');
+}
+
 export function criarNotificacaoGateway(env = process.env) {
   const assunto = (e) => `SIBI-IFAL: comprovante de empréstimo nº ${e.id}`;
   const mensagens = {
     comprovante: (e) => ({ to: e.usuario.email, subject: assunto(e), text: textoComprovante(e) }),
     devolucao: (c) => ({ to: c.usuario.email, subject: 'SIBI-IFAL: comprovante de devolução', text: textoComprovanteDevolucao(c) }),
     reserva: (s) => ({ to: s.usuario.email, subject: `SIBI-IFAL: sua reserva de "${s.titulo}" está disponível`, text: textoAvisoReserva(s) }),
+    confirmacao: (r) => ({ to: r.usuario.email, subject: `SIBI-IFAL: reserva de "${r.titulo}" registrada`, text: textoConfirmacaoReserva(r) }),
   };
 
   if (env.EMAIL_FAKE === '1') {
@@ -65,6 +78,7 @@ export function criarNotificacaoGateway(env = process.env) {
       async enviarComprovante(e) { imprimir(mensagens.comprovante(e)); },
       async enviarComprovanteDevolucao(c) { imprimir(mensagens.devolucao(c)); },
       async avisarReservaDisponivel(s) { imprimir(mensagens.reserva(s)); },
+      async enviarConfirmacaoReserva(r) { imprimir(mensagens.confirmacao(r)); },
     };
   }
 
@@ -80,5 +94,6 @@ export function criarNotificacaoGateway(env = process.env) {
     async enviarComprovante(e) { await enviar(mensagens.comprovante(e)); },
     async enviarComprovanteDevolucao(c) { await enviar(mensagens.devolucao(c)); },
     async avisarReservaDisponivel(s) { await enviar(mensagens.reserva(s)); },
+    async enviarConfirmacaoReserva(r) { await enviar(mensagens.confirmacao(r)); },
   };
 }
