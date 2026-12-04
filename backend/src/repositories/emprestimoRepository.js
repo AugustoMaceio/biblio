@@ -69,6 +69,34 @@ export function emprestimoRepository(q) {
       return rows[0];
     },
 
+    // UC04: itens ativos do usuário, com as renovações feitas (RN06).
+    async itensAtivosDoUsuario(usuarioId) {
+      const { rows } = await q.query(
+        `SELECT i.id AS "itemId", ex.tombo, o.titulo, ex.obra_id AS "obraId",
+                i.data_prevista AS "dataPrevista", i.renovacoes
+         FROM item_emprestimo i
+         JOIN emprestimo e ON e.id = i.emprestimo_id
+         JOIN exemplar ex ON ex.id = i.exemplar_id
+         JOIN obra o ON o.id = ex.obra_id
+         WHERE e.usuario_id = $1 AND i.data_devolucao IS NULL
+         ORDER BY i.data_prevista, i.id`,
+        [usuarioId],
+      );
+      return rows.map((r) => ({ ...r, itemId: Number(r.itemId), obraId: Number(r.obraId) }));
+    },
+
+    // UC04: só renova item ativo, do próprio usuário e abaixo do limite; false = não renovou.
+    async renovar(itemId, usuarioId, novaData, maximo) {
+      const r = await q.query(
+        `UPDATE item_emprestimo i SET data_prevista = $3, renovacoes = i.renovacoes + 1
+         FROM emprestimo e
+         WHERE i.id = $1 AND e.id = i.emprestimo_id AND e.usuario_id = $2
+           AND i.data_devolucao IS NULL AND i.renovacoes < $4`,
+        [itemId, usuarioId, novaData, maximo],
+      );
+      return r.rowCount === 1;
+    },
+
     // Só grava se o item ainda estiver ativo; false = outro balcão devolveu antes (FE03).
     async registrarDevolucao(itemId, dataDevolucao) {
       const r = await q.query(

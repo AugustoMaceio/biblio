@@ -62,6 +62,14 @@ export function reservaRepository(q) {
       );
       return rows[0].n;
     },
+    // UC04, RN06: há fila para a obra?
+    async existeAguardando(obraId) {
+      const { rows } = await q.query(
+        `SELECT 1 FROM reserva WHERE obra_id = $1 AND situacao = 'AGUARDANDO' LIMIT 1`,
+        [obraId],
+      );
+      return rows.length > 0;
+    },
     // Minhas reservas (FA03), com a posição das que aguardam (P-10).
     async doUsuario(usuarioId) {
       const { rows } = await q.query(

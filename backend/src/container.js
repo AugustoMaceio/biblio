@@ -3,6 +3,7 @@ import { criarRepos } from './repositories/index.js';
 import { criarDevolucaoService } from './services/devolucaoService.js';
 import { criarEmprestimoService } from './services/emprestimoService.js';
 import { criarParametroService } from './services/parametroService.js';
+import { criarRenovacaoService } from './services/renovacaoService.js';
 import { criarReservaService } from './services/reservaService.js';
 import { criarSituacaoUsuarioService } from './services/situacaoUsuarioService.js';
 
@@ -23,8 +24,11 @@ export function criarContainer({ pool, vinculoGateway, notificacaoGateway, hoje 
   const reservaService = criarReservaService({
     repos, emTransacao, parametroService, situacaoUsuarioService, notificacaoGateway, hoje,
   });
+  const renovacaoService = criarRenovacaoService({
+    repos, emTransacao, parametroService, situacaoUsuarioService, notificacaoGateway, hoje,
+  });
   return {
-    pool, repos, vinculoGateway, hoje,
-    parametroService, situacaoUsuarioService, emprestimoService, devolucaoService, reservaService,
+    pool, repos, vinculoGateway, hoje, parametroService, situacaoUsuarioService,
+    emprestimoService, devolucaoService, reservaService, renovacaoService,
   };
 }

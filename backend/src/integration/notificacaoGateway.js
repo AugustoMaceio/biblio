@@ -63,12 +63,25 @@ export function textoConfirmacaoReserva(r) {
   ].join('\n');
 }
 
+// UC04: novas datas dos itens renovados.
+export function textoComprovanteRenovacao(c) {
+  return [
+    `Olá, ${c.usuario.nome}.`,
+    '',
+    'Renovação registrada. Novas datas de devolução:',
+    ...c.itens.map((i) => `  - ${i.tombo}  ${i.titulo}  (devolver até ${formatarData(i.dataPrevista)}; renovação ${i.renovacoes})`),
+    '',
+    'SIBI-IFAL',
+  ].join('\n');
+}
+
 export function criarNotificacaoGateway(env = process.env) {
   const assunto = (e) => `SIBI-IFAL: comprovante de empréstimo nº ${e.id}`;
   const mensagens = {
     comprovante: (e) => ({ to: e.usuario.email, subject: assunto(e), text: textoComprovante(e) }),
     devolucao: (c) => ({ to: c.usuario.email, subject: 'SIBI-IFAL: comprovante de devolução', text: textoComprovanteDevolucao(c) }),
     reserva: (s) => ({ to: s.usuario.email, subject: `SIBI-IFAL: sua reserva de "${s.titulo}" está disponível`, text: textoAvisoReserva(s) }),
+    renovacao: (c) => ({ to: c.usuario.email, subject: 'SIBI-IFAL: comprovante de renovação', text: textoComprovanteRenovacao(c) }),
     confirmacao: (r) => ({ to: r.usuario.email, subject: `SIBI-IFAL: reserva de "${r.titulo}" registrada`, text: textoConfirmacaoReserva(r) }),
   };
 
@@ -79,6 +92,7 @@ export function criarNotificacaoGateway(env = process.env) {
       async enviarComprovanteDevolucao(c) { imprimir(mensagens.devolucao(c)); },
       async avisarReservaDisponivel(s) { imprimir(mensagens.reserva(s)); },
       async enviarConfirmacaoReserva(r) { imprimir(mensagens.confirmacao(r)); },
+      async enviarComprovanteRenovacao(c) { imprimir(mensagens.renovacao(c)); },
     };
   }
 
@@ -95,5 +109,6 @@ export function criarNotificacaoGateway(env = process.env) {
     async enviarComprovanteDevolucao(c) { await enviar(mensagens.devolucao(c)); },
     async avisarReservaDisponivel(s) { await enviar(mensagens.reserva(s)); },
     async enviarConfirmacaoReserva(r) { await enviar(mensagens.confirmacao(r)); },
+    async enviarComprovanteRenovacao(c) { await enviar(mensagens.renovacao(c)); },
   };
 }

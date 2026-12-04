@@ -147,4 +147,31 @@ describe('API HTTP do balcão', () => {
     assert.equal(denovo.corpo.codigo, 'RESERVA_ENCERRADA');
     assert.equal((await chamar('DELETE', '/reservas/9999')).status, 404);
   });
+
+  test('UC04: meus empréstimos e renovação pela API', async () => {
+    // P001 ainda está logado como usuário; o balcão empresta T-0004 a ela antes.
+    assert.equal((await chamar('GET', '/meus-emprestimos')).corpo.length, 0);
+    await chamar('POST', '/logout');
+    assert.equal((await chamar('GET', '/meus-emprestimos')).status, 401);
+    await chamar('POST', '/login', { login: 'balcao', senha: 'balcao' });
+    assert.equal((await chamar('GET', '/meus-emprestimos')).status, 403);
+    assert.equal((await chamar('POST', '/emprestimos', { matricula: 'P001', tombos: ['T-0004'] })).status, 201);
+    await chamar('POST', '/logout');
+    await chamar('POST', '/usuario/login', { matricula: 'P001', senha: 'P001' });
+
+    const [item] = (await chamar('GET', '/meus-emprestimos')).corpo;
+    assert.deepEqual(
+      { tombo: item.tombo, renovacoes: item.renovacoes, maximo: item.maximo, renovavel: item.renovavel },
+      { tombo: 'T-0004', renovacoes: 0, maximo: 2, renovavel: true },
+    );
+    const r = await chamar('POST', '/renovacoes', { itens: [item.itemId] });
+    assert.equal(r.status, 200);
+    assert.deepEqual(r.corpo.renovados.map((i) => [i.tombo, i.dataPrevista, i.renovacoes]), [['T-0004', '2026-12-17', 1]]);
+
+    await chamar('POST', '/renovacoes', { itens: [item.itemId] });
+    const limite = await chamar('POST', '/renovacoes', { itens: [item.itemId] });
+    assert.equal(limite.status, 422);
+    assert.equal(limite.corpo.codigo, 'FE04');
+    assert.equal(limite.corpo.recusados[0].tombo, 'T-0004');
+  });
 });

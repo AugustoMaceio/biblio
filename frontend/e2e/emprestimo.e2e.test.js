@@ -307,3 +307,61 @@ describe('UC03 Reservar Exemplar', () => {
     await pagina.getByRole('cell', { name: 'Atendida' }).first().waitFor();
   });
 });
+
+// UC04 (feature 007). Só no modo local. Estado herdado: T001 está com T-0004 e A001 com T-0003,
+// os dois exemplares de UML; não há reserva aguardando para UML.
+describe('UC04 Renovar Empréstimo', () => {
+  async function entrarComoUsuario(matricula) {
+    await pagina.getByRole('button', { name: 'Aluno ou servidor' }).click();
+    await pagina.getByLabel('Matrícula ou SIAPE').fill(matricula);
+    await pagina.getByLabel('Senha do SIGAA').fill(matricula);
+    await pagina.getByRole('button', { name: 'Entrar' }).click();
+    await pagina.getByRole('heading', { name: 'Acervo' }).waitFor();
+    await pagina.getByRole('button', { name: 'Meus empréstimos', exact: true }).click();
+    await pagina.getByRole('heading', { name: 'Meus empréstimos' }).waitFor();
+  }
+
+  async function renovar(tombo) {
+    await pagina.getByLabel(`Selecionar ${tombo}`).check();
+    await pagina.getByRole('button', { name: 'Renovar selecionados' }).click();
+  }
+
+  soLocal('renova até o limite e depois recusa (RN06, FE04)', async () => {
+    await entrarComoUsuario('T001');
+    const linha = pagina.getByRole('row', { name: /T-0004/ });
+    expect(await linha.innerText()).toContain('0 de 2');
+
+    await renovar('T-0004');
+    await pagina.getByText(/Renovado: T-0004 até/).waitFor();
+    await linha.getByText('1 de 2').waitFor();
+
+    await renovar('T-0004');
+    await linha.getByText('2 de 2').waitFor();
+    expect(await linha.innerText()).toContain('limite');
+
+    await renovar('T-0004');
+    await pagina.locator('.erro').waitFor();
+    expect(await pagina.locator('.aviso').innerText()).toContain('Não renovado');
+  });
+
+  soLocal('FE05: reserva de outro usuário para a obra impede a renovação', async () => {
+    // P001 reserva UML, que está toda emprestada.
+    await pagina.getByRole('button', { name: 'Aluno ou servidor' }).click();
+    await pagina.getByLabel('Matrícula ou SIAPE').fill('P001');
+    await pagina.getByLabel('Senha do SIGAA').fill('P001');
+    await pagina.getByRole('button', { name: 'Entrar' }).click();
+    await pagina.getByLabel('Título ou autor').fill('UML');
+    await pagina.getByRole('button', { name: 'Buscar' }).click();
+    await pagina.getByRole('row', { name: /UML/ }).getByRole('button', { name: 'Reservar' }).click();
+    await pagina.getByRole('button', { name: 'Confirmar reserva' }).click();
+    await pagina.getByText(/registrada/).waitFor();
+    await pagina.getByRole('button', { name: 'Sair' }).click();
+
+    await entrarComoUsuario('A001');
+    const linha = pagina.getByRole('row', { name: /T-0003/ });
+    expect(await linha.innerText()).toContain('Há reserva de outro usuário');
+    await renovar('T-0003');
+    await pagina.locator('.erro').waitFor();
+    expect(await textoDoErro()).toContain('Há reserva de outro usuário');
+  });
+});

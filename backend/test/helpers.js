@@ -41,6 +41,7 @@ export async function montarAmbiente({ falharEmail = false } = {}) {
   const devolucoes = []; // UC02: comprovantes de devolução
   const avisos = [];     // UC02, FA02: avisos de reserva disponível
   const confirmacoes = []; // UC03: confirmações de reserva
+  const renovacoes = [];   // UC04: comprovantes de renovação
   const registrar = (lista) => async (m) => {
     if (falharEmail) throw new Error('SMTP fora do ar');
     lista.push(m);
@@ -50,6 +51,7 @@ export async function montarAmbiente({ falharEmail = false } = {}) {
     enviarComprovanteDevolucao: registrar(devolucoes),
     avisarReservaDisponivel: registrar(avisos),
     enviarConfirmacaoReserva: registrar(confirmacoes),
+    enviarComprovanteRenovacao: registrar(renovacoes),
   };
   const container = criarContainer({
     pool,
@@ -57,7 +59,7 @@ export async function montarAmbiente({ falharEmail = false } = {}) {
     notificacaoGateway,
     hoje: () => new Date(HOJE),
   });
-  return { ...container, emails, devolucoes, avisos, confirmacoes };
+  return { ...container, emails, devolucoes, avisos, confirmacoes, renovacoes };
 }
 
 // Fecha os pools e apaga os schemas criados (chamar em after()).

@@ -10,5 +10,6 @@ export function criarParametroService({ repos }) {
     prazo: (categoria) => numero(`prazo.${categoria}`),   // RN02
     valorMultaDia: () => numero('multa.valorDia'),        // RN04
     horasReserva: () => numero('reserva.horasDisponivel'), // RN07
+    maximoRenovacoes: () => numero('renovacao.maximo'),    // RN06
   };
 }

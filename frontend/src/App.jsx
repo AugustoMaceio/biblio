@@ -4,6 +4,7 @@ import Acervo from './pages/Acervo.jsx';
 import Devolucao from './pages/Devolucao.jsx';
 import Emprestimo from './pages/Emprestimo.jsx';
 import Login from './pages/Login.jsx';
+import MeusEmprestimos from './pages/MeusEmprestimos.jsx';
 import MinhasReservas from './pages/MinhasReservas.jsx';
 
 // As abas dependem do papel da sessão: o balcão (bibliotecário) ou o usuário (P-05).
@@ -14,7 +15,11 @@ const AREAS = {
   },
   USUARIO: {
     titulo: 'Minha biblioteca',
-    telas: { acervo: ['Acervo', Acervo], reservas: ['Minhas reservas', MinhasReservas] },
+    telas: {
+      acervo: ['Acervo', Acervo],
+      reservas: ['Minhas reservas', MinhasReservas],
+      emprestimos: ['Meus empréstimos', MeusEmprestimos],
+    },
   },
 };
 
