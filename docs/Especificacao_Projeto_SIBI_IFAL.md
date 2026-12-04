@@ -14,14 +14,14 @@
 | Versão | Data | Alteração |
 |--------|------|-----------|
 | 1.0 | [dd/mm/aaaa] | Versão inicial: visão, UCs, modelagem e arquitetura sugerida (Spring Boot) |
-| 1.1 | 03/12/2026 a 04/12/2026 | Arquitetura atualizada para Node.js + Express + React + PostgreSQL, empacotada com Docker Compose (MVP do UC01 implementado); VCP com a classe `Obra` e as datas em `ItemEmprestimo`; modelo de dados, implantação, ADR-02 a ADR-05 e premissas P-01 a P-04. **UC02, UC03 e UC04 especificados em detalhe**, sem implementação: fluxos, VCP, diagramas de sequência e de comunicação, classes de projeto, contratos de API propostos, migração prevista e premissas P-05 a P-10. Deploy em produção no Render + Supabase (ADR-06, seção 5.8, variáveis de ambiente e rota `/api/saude`) e testes e2e com Jest + Playwright |
+| 1.1 | 03/12/2026 a 04/12/2026 | Arquitetura atualizada para Node.js + Express + React + PostgreSQL, empacotada com Docker Compose (MVP do UC01 implementado); VCP com a classe `Obra` e as datas em `ItemEmprestimo`; modelo de dados, implantação, ADR-02 a ADR-05 e premissas P-01 a P-04. **UC02, UC03 e UC04 especificados em detalhe**, sem implementação: fluxos, VCP, diagramas de sequência e de comunicação, classes de projeto, contratos de API propostos, migração prevista e premissas P-05 a P-10. Deploy em produção no Render + Supabase (ADR-06, seção 5.8, variáveis de ambiente e rota `/api/saude`) e testes e2e com Jest + Playwright. **UC02 implementado** (feature `005-realizar-devolucao`) |
 
 ### Responsabilidade por Use Case
 
 | UC Principal | Responsável | Ator primário | Situação |
 |--------------|-------------|---------------|----------|
 | UC01 Realizar Empréstimo | [Augusto] | Bibliotecário | **Implementado (MVP)** |
-| UC02 Realizar Devolução | [Claude] | Bibliotecário | Especificado (v1.1), não implementado |
+| UC02 Realizar Devolução | [Claude] | Bibliotecário | **Implementado (v1.1)** |
 | UC03 Reservar Exemplar | [Claude] | Usuário | Especificado (v1.1), não implementado |
 | UC04 Renovar Empréstimo | [Claude] | Usuário | Especificado (v1.1), não implementado |
 
@@ -61,7 +61,7 @@
 
 O SIBI-IFAL informatiza a circulação do acervo das bibliotecas dos campi do IFAL. Alunos, professores e técnicos podem consultar o acervo e reservar ou renovar empréstimos pela internet. O bibliotecário registra empréstimos e devoluções no balcão, e o sistema aplica automaticamente os prazos e as multas do regulamento da biblioteca. O sistema se integra ao SIGAA para validar o vínculo ativo do usuário e envia notificações por e-mail.
 
-> **Escopo do MVP (v1.1):** só o **UC01 Realizar Empréstimo** está implementado. UC02, UC03 e UC04 estão especificados em detalhe (seções 2, 4 e 5), mas ainda não implementados. O modelo de dados já prevê reservas, multas e parâmetros, e a única mudança de schema prevista é um acréscimo (seção 5.6).
+> **Escopo (v1.1):** estão implementados o **UC01 Realizar Empréstimo** (MVP) e o **UC02 Realizar Devolução**. UC03 e UC04 estão especificados em detalhe (seções 2, 4 e 5), mas ainda não implementados. O modelo de dados já prevê reservas, multas e parâmetros, e a única mudança de schema prevista é um acréscimo (seção 5.6).
 
 ### 1.1 Atores
 
@@ -80,10 +80,10 @@ O SIBI-IFAL informatiza a circulação do acervo das bibliotecas dos campi do IF
 | RN01 | Limite de empréstimos simultâneos: Aluno 3, Técnico 4, Professor 5. | Parâmetro `limite.<CATEGORIA>`; conta os empréstimos ativos mais os exemplares da lista em construção |
 | RN02 | Prazo de devolução: Aluno 7 dias, Técnico 10 dias, Professor 14 dias. | Parâmetro `prazo.<CATEGORIA>`; dias corridos, com sábado e domingo adiados para segunda-feira (premissa P-03) |
 | RN03 | Usuário com multa pendente ou empréstimo em atraso não pode emprestar, reservar nem renovar. | `situacaoUsuarioService` |
-| RN04 | Multa de R$ 1,00 por dia de atraso por exemplar [ajustar ao regulamento]. | Parâmetro `multa.valorDia` (especificado no UC02, FA01) |
+| RN04 | Multa de R$ 1,00 por dia de atraso por exemplar [ajustar ao regulamento]. | Parâmetro `multa.valorDia`; `model/multa.js` (UC02, FA01) |
 | RN05 | Exemplar marcado como "Consulta local" não pode ser emprestado. | Campo `exemplar.consulta_local` |
 | RN06 | Renovação permitida até 2 vezes, desde que não haja reserva para a obra. | Parâmetro `renovacao.maximo` (especificado no UC04) |
-| RN07 | A reserva fica disponível por 48 horas após a devolução do exemplar. | Parâmetro `reserva.horasDisponivel` (especificado no UC02, FA02, e no UC03) |
+| RN07 | A reserva fica disponível por 48 horas após a devolução do exemplar. | Parâmetro `reserva.horasDisponivel` (UC02, FA02, implementado; UC03 especificado) |
 | RN08 | O usuário precisa ter vínculo ativo no SIGAA. | `vinculoGateway.consultarVinculo` |
 
 > Os valores das regras ficam na tabela `parametro`, mantida pelo Administrador (caso de uso Manter Parâmetros, fora do MVP).
@@ -128,11 +128,11 @@ flowchart LR
   classDef spec fill:#e8f0fb,stroke:#2b5fa8,color:#000
   class U,B,ADM actor
   class S,M sys
-  class UC01,UCV mvp
-  class UC02,UC03,UC04,UCM spec
+  class UC01,UC02,UCV,UCM mvp
+  class UC03,UC04 spec
 ```
 
-> Em verde, os casos de uso implementados no MVP; em azul, os especificados na v1.1 e ainda não implementados.
+> Em verde, os casos de uso implementados (UC01 no MVP, UC02 na v1.1); em azul, os especificados e ainda não implementados.
 
 ---
 
@@ -184,7 +184,7 @@ flowchart LR
 
 ### UC02 — Realizar Devolução
 
-> **Especificado na v1.1, ainda não implementado.** O modelo de dados já tem `item_emprestimo.data_devolucao`, a tabela `multa` e a tabela `reserva`.
+> **Implementado na v1.1** (feature `005-realizar-devolucao`), sem mudança no schema: usa `item_emprestimo.data_devolucao`, a tabela `multa` e a tabela `reserva`.
 
 | Campo | Descrição |
 |-------|-----------|
@@ -553,7 +553,7 @@ flowchart LR
 
 ### 4.2 UC02 — Realizar Devolução ([Claude])
 
-> Especificado na v1.1, ainda não implementado.
+> Implementado na v1.1.
 
 #### 4.2.1 VCP — Visão de Classes Participantes
 
@@ -1014,15 +1014,15 @@ Toda mensagem do diagrama de interação deve existir como operação na classe 
 | UC01 | `adicionarItem(ex)` | `Emprestimo` | Sim | `emprestimoRepository.adicionarItem` |
 | UC01 | `emprestar()` | `Exemplar` | Sim | `exemplarRepository.marcarEmprestado` |
 | UC01 | `enviarComprovante(e)` | `EmailGateway` | Sim | `notificacaoGateway.enviarComprovante` |
-| UC02 | `localizarItem(tombo)` | `ControladorRealizarDevolucao` | Sim | previsto: `devolucaoService.consultarItem` |
-| UC02 | `diasAtraso(hoje)` | `ItemEmprestimo` | Sim | previsto: `model/multa.js#diasAtraso` |
-| UC02 | `confirmarDevolucao()` | `ControladorRealizarDevolucao` | Sim | previsto: `devolucaoService.confirmar` |
-| UC02 | `registrarDevolucao(hoje)` | `ItemEmprestimo` | Sim | previsto: `emprestimoRepository.registrarDevolucao` |
-| UC02 | `calcular(item, hoje)` | `CalculadoraMulta` | Sim | previsto: `model/multa.js#calcularMulta` + `multaRepository.criar` |
-| UC02 | `proximaReserva()` | `Obra` | Sim | previsto: `reservaRepository.proximaAguardando` |
-| UC02 | `disponibilizar(ex, ate)` | `Reserva` | Sim | previsto: `reservaRepository.disponibilizar` |
-| UC02 | `separarPara(r)`, `liberar()` | `Exemplar` | Sim | previsto: `exemplarRepository.marcarReservado`, `marcarDisponivel` |
-| UC02 | `avisarReservaDisponivel(r)`, `enviarComprovanteDevolucao(...)` | `EmailGateway` | Sim | previsto: `notificacaoGateway` |
+| UC02 | `localizarItem(tombo)` | `ControladorRealizarDevolucao` | Sim | `devolucaoService.consultarItem` |
+| UC02 | `diasAtraso(hoje)` | `ItemEmprestimo` | Sim | `model/multa.js#diasAtraso` |
+| UC02 | `confirmarDevolucao()` | `ControladorRealizarDevolucao` | Sim | `devolucaoService.confirmar` |
+| UC02 | `registrarDevolucao(hoje)` | `ItemEmprestimo` | Sim | `emprestimoRepository.registrarDevolucao` |
+| UC02 | `calcular(item, hoje)` | `CalculadoraMulta` | Sim | `model/multa.js#valorMulta` + `multaRepository.criar` |
+| UC02 | `proximaReserva()` | `Obra` | Sim | `reservaRepository.proximaAguardando` |
+| UC02 | `disponibilizar(ex, ate)` | `Reserva` | Sim | `reservaRepository.disponibilizar` |
+| UC02 | `separarPara(r)`, `liberar()` | `Exemplar` | Sim | `exemplarRepository.marcarReservado`, `marcarDisponivel` |
+| UC02 | `avisarReservaDisponivel(r)`, `enviarComprovanteDevolucao(...)` | `EmailGateway` | Sim | `notificacaoGateway` |
 | UC03 | `consultarObra(obraId)` | `ControladorReservarExemplar` | Sim | previsto: `reservaService.consultarObra` |
 | UC03 | `solicitarReserva(obraId)` | `ControladorReservarExemplar` | Sim | previsto: `reservaService.previa` |
 | UC03 | `consultarVinculo(m)`, `possuiPendencia()` | `SigaaGateway`, `Usuario` | Sim | existente: `situacaoUsuarioService.verificar` |
@@ -1203,7 +1203,7 @@ classDiagram
 
 #### 5.2.2 UC02 — Realizar Devolução ([Claude])
 
-Projeto proposto (não implementado). Segue o mesmo padrão do UC01: os módulos novos estão marcados com «novo»; os demais já existem e ganham funções.
+Implementado na v1.1. Segue o mesmo padrão do UC01: os módulos criados para o UC02 estão marcados com «novo»; os demais já existiam e ganharam funções.
 
 ```mermaid
 classDiagram
@@ -1228,7 +1228,7 @@ classDiagram
   class multa {
     <<novo>>
     +diasAtraso(dataPrevista, hoje) int
-    +calcularMulta(dias, valorDia) Decimal
+    +valorMulta(dias, valorDia) Decimal
   }
   class emprestimoRepository {
     <<module>>
@@ -1270,8 +1270,8 @@ classDiagram
   devolucaoService --> NotificacaoGateway
 ```
 
-| Elemento | Arquivo proposto |
-|----------|------------------|
+| Elemento | Arquivo |
+|----------|---------|
 | `DevolucaoPage` | `frontend/src/pages/Devolucao.jsx` |
 | `rotasDevolucoes` | `backend/src/routes/devolucoes.js` (papel `BIBLIOTECARIO`) |
 | `devolucaoService` | `backend/src/services/devolucaoService.js` |
@@ -1433,7 +1433,7 @@ classDiagram
 | UC | View | Controller | Model (Service e entidades) |
 |----|------|------------|-----------------------------|
 | UC01 Realizar Empréstimo | `frontend/src/pages/Emprestimo.jsx` | `backend/src/routes/emprestimos.js` | `emprestimoService`, `situacaoUsuarioService`, `parametroService`; tabelas `usuario`, `exemplar`, `obra`, `emprestimo`, `item_emprestimo` |
-| UC02 Realizar Devolução (proposto) | `frontend/src/pages/Devolucao.jsx` | `backend/src/routes/devolucoes.js` | `devolucaoService`, `model/multa.js`, `parametroService`; tabelas `item_emprestimo`, `exemplar`, `multa`, `reserva` |
+| UC02 Realizar Devolução | `frontend/src/pages/Devolucao.jsx` | `backend/src/routes/devolucoes.js` | `devolucaoService`, `model/multa.js`, `parametroService`; tabelas `item_emprestimo`, `exemplar`, `multa`, `reserva` |
 | UC03 Reservar Exemplar (proposto) | `frontend/src/pages/Acervo.jsx`, `MinhasReservas.jsx` | `backend/src/routes/reservas.js` | `reservaService`, `situacaoUsuarioService`, `jobs/expirarReservas.js`; tabelas `obra`, `exemplar`, `reserva` |
 | UC04 Renovar Empréstimo (proposto) | `frontend/src/pages/MeusEmprestimos.jsx` | `backend/src/routes/renovacoes.js` | `renovacaoService`, `situacaoUsuarioService`, `parametroService`, `model/calendario.js`; tabelas `item_emprestimo`, `reserva` |
 
@@ -1470,14 +1470,14 @@ Todas as rotas acima exigem login (`401`) e o papel `BIBLIOTECARIO` (`403`). For
 | `GET /api/saude` | — | `200 { "ok": true }` | Pública; health check do Render (ADR-06) |
 | `GET /*` fora de `/api/` | — | `200` com o `index.html` do React | Só com `FRONTEND_DIST` definido (seção 5.8); `/api/*` desconhecida continua `404` em JSON |
 
-**Contratos propostos para UC02, UC03 e UC04 (v1.1, não implementados):**
+**Contratos de UC02 (implementado), UC03 e UC04 (propostos) na v1.1:**
 
 Seguem as mesmas convenções do UC01: API sem estado (ADR-03), erros de negócio com `422` e o mesmo formato `{codigo, mensagem}`, conflito de concorrência com `409`. As rotas do Usuário exigem o papel `USUARIO`, obtido pelo login via SIGAA (P-05).
 
 | UC | Método e rota | Corpo | Sucesso | Erros de negócio |
 |:--:|---------------|-------|---------|------------------|
 | UC02 | `POST /api/devolucoes/exemplar` | `{ tombos, tombo }` | `200 { tombo, titulo, usuario, dataPrevista, diasAtraso, valorMulta }` | `422` FE01, FE02 |
-| UC02 | `POST /api/devolucoes` | `{ tombos }` | `201 { itens, multas, separar: [{ tombo, reservadoPara }] }` | `422` FE01, FE02; `409` `CONFLITO` (FE03) |
+| UC02 | `POST /api/devolucoes` | `{ tombos }` | `201 { dataDevolucao, itens, multas, separar: [{ tombo, reservadoPara, disponivelAte }] }` | `422` FE01, FE02; `409` `CONFLITO` (FE03) |
 | — | `POST /api/usuario/login` | `{ matricula, senha }` | `200 { matricula, nome, categoria }` | `401` credenciais do SIGAA inválidas; `503` SIGAA indisponível |
 | UC03 | `GET /api/obras?busca=` | — | `200 [{ id, titulo, autor, disponiveis, fila }]` | — |
 | UC03 | `GET /api/reservas/previa?obraId=` | — | `200 { obraId, posicao }` | `422` FE01, FE02, FE04, FE05, `DISPONIVEL_NA_ESTANTE` (FA01); `503` FE03 |
@@ -1746,7 +1746,7 @@ flowchart LR
 | UC | Responsável | VCP | Sequência | Comunicação | Controller | Pacotes | Testes |
 |----|-------------|:---:|:---------:|:-----------:|------------|---------|--------|
 | UC01 Realizar Empréstimo | [Augusto] | Sim | Sim | Sim | `routes/emprestimos.js` | frontend/pages, routes, services, repositories, integration, model, db (PostgreSQL) | `backend/test/emprestimoService.test.js`, `api.test.js`, `calendario.test.js`, `producao.test.js`; e2e `frontend/e2e/emprestimo.e2e.test.js` |
-| UC02 Realizar Devolução | [Claude] | Sim (4.2.1) | Sim (4.2.2) | Sim (4.2.3) | `routes/devolucoes.js` (proposto) | frontend/pages, routes, services, repositories, integration, model | Não implementado |
+| UC02 Realizar Devolução | [Claude] | Sim (4.2.1) | Sim (4.2.2) | Sim (4.2.3) | `routes/devolucoes.js` | frontend/pages, routes, services, repositories, integration, model | `backend/test/devolucaoService.test.js`, `multa.test.js`, `api.test.js`; e2e `frontend/e2e/emprestimo.e2e.test.js` (UC02) |
 | UC03 Reservar Exemplar | [Claude] | Sim (4.3.1) | Sim (4.3.2) | Sim (4.3.3) | `routes/reservas.js` (proposto) | frontend/pages, routes, services, repositories, integration, jobs | Não implementado |
 | UC04 Renovar Empréstimo | [Claude] | Sim (4.4.1) | Sim (4.4.2) | Sim (4.4.3) | `routes/renovacoes.js` (proposto) | frontend/pages, routes, services, repositories, integration, model | Não implementado |
 
@@ -1763,8 +1763,8 @@ Pontos que a v1.0 deixava em aberto e que o MVP resolveu com uma premissa. Cada 
 | P-03 | Os prazos são em dias corridos? E o fim de semana? | Dias corridos; sábado e domingo passam para a segunda-feira; feriados não são considerados | `backend/src/model/calendario.js` |
 | P-04 | Qual é o contrato da API do SIGAA? | `GET /vinculos/{matricula}` com token, resposta `{matricula, nome, email, categoria, ativo}` | `backend/src/integration/vinculoGateway.js` |
 | P-05 | Como o Usuário (UC03, UC04) se autentica? | Com matrícula e senha do SIGAA (`VinculoGateway.autenticar`); o SIBI não guarda senha de usuário, e a sessão recebe o papel `USUARIO` | `routes/auth.js`, `integration/vinculoGateway.js` (proposto) |
-| P-06 | Como contar os dias de atraso da multa? | Dias corridos entre a data prevista e a devolução, sem carência e sem considerar feriados (como em P-03) | `model/multa.js` (proposto) |
+| P-06 | Como contar os dias de atraso da multa? | Dias corridos entre a data prevista e a devolução, sem carência e sem considerar feriados (como em P-03) | `backend/src/model/multa.js` |
 | P-07 | Quem expira as reservas não retiradas em 48 h? | Uma rotina na própria API, a cada 15 min: a reserva "Disponível" vencida passa a "Expirada", e o exemplar vai para o próximo da fila ou volta a "Disponível" | `jobs/expirarReservas.js` (proposto) |
 | P-08 | A partir de quando conta o novo prazo da renovação? | Da data da renovação: nova data = maior entre a data prevista atual e hoje + prazo da categoria, com a regra do fim de semana (RN02) | `renovacaoService` (proposto) |
 | P-09 | Como a multa é paga? | Fora do escopo desta versão. O pagamento será registrado pelo Bibliotecário num caso de uso futuro (Quitar Multa); até lá, a multa "Pendente" bloqueia o usuário (RN03) | Novo UC |
-| P-10 | Qual é a ordem da fila de reservas? | Ordem de pedido (`data_reserva`), com uma reserva ativa por usuário e obra; sem limite de reservas por usuário | `reservaRepository` (proposto) |
+| P-10 | Qual é a ordem da fila de reservas? | Ordem de pedido (`data_reserva`), com uma reserva ativa por usuário e obra; sem limite de reservas por usuário | `reservaRepository.proximaAguardando` (UC02); criação no UC03 (proposto) |

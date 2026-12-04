@@ -39,6 +39,11 @@ describe('API HTTP do balcão', () => {
     assert.equal(r.status, 401);
   });
 
+  test('rotas de devolução exigem login', async () => {
+    const r = await chamar('POST', '/devolucoes', { tombos: ['T-0001'] });
+    assert.equal(r.status, 401);
+  });
+
   test('login com senha errada é recusado', async () => {
     const r = await chamar('POST', '/login', { login: 'balcao', senha: 'errada' });
     assert.equal(r.status, 401);
@@ -62,6 +67,26 @@ describe('API HTTP do balcão', () => {
     const confirmado = await chamar('POST', '/emprestimos', { matricula: 'P001', tombos: ['T-0001'] });
     assert.equal(confirmado.status, 201);
     assert.equal(confirmado.corpo.itens[0].dataPrevista, '2026-12-17');
+  });
+
+  test('UC02: consultar e confirmar a devolução do exemplar emprestado', async () => {
+    const item = await chamar('POST', '/devolucoes/exemplar', { tombos: [], tombo: 'T-0001' });
+    assert.equal(item.status, 200);
+    assert.equal(item.corpo.usuario.matricula, 'P001');
+    assert.equal(item.corpo.diasAtraso, 0);
+
+    const recusa = await chamar('POST', '/devolucoes/exemplar', { tombos: [], tombo: 'T-0002' });
+    assert.equal(recusa.status, 422);
+    assert.equal(recusa.corpo.codigo, 'FE02');
+
+    const confirmado = await chamar('POST', '/devolucoes', { tombos: ['T-0001'] });
+    assert.equal(confirmado.status, 201);
+    assert.equal(confirmado.corpo.dataDevolucao, '2026-12-03');
+    assert.deepEqual(confirmado.corpo.multas, []);
+
+    const repetida = await chamar('POST', '/devolucoes', { tombos: ['T-0001'] });
+    assert.equal(repetida.status, 422);
+    assert.equal(repetida.corpo.codigo, 'FE02');
   });
 
   test('SIGAA indisponível responde 503 com código FE05', async () => {

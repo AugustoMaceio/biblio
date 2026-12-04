@@ -1,10 +1,15 @@
 import { useEffect, useState } from 'react';
 import { api } from './api.js';
+import Devolucao from './pages/Devolucao.jsx';
 import Emprestimo from './pages/Emprestimo.jsx';
 import Login from './pages/Login.jsx';
 
+const TELAS = { emprestimo: ['Empréstimo', Emprestimo], devolucao: ['Devolução', Devolucao] };
+
 export default function App() {
   const [operador, setOperador] = useState(undefined); // undefined = carregando
+  const [tela, setTela] = useState('emprestimo');
+  const Tela = TELAS[tela][1];
 
   useEffect(() => {
     api('/me').then(setOperador).catch(() => setOperador(null));
@@ -27,7 +32,27 @@ export default function App() {
           </span>
         )}
       </header>
-      <main>{operador ? <Emprestimo /> : <Login onEntrar={setOperador} />}</main>
+      <main>
+        {operador ? (
+          <>
+            <nav className="abas" aria-label="Balcão">
+              {Object.entries(TELAS).map(([chave, [rotulo]]) => (
+                <button
+                  key={chave}
+                  className={chave === tela ? 'aba ativa' : 'aba'}
+                  aria-current={chave === tela ? 'page' : undefined}
+                  onClick={() => setTela(chave)}
+                >
+                  {rotulo}
+                </button>
+              ))}
+            </nav>
+            <Tela key={tela} />
+          </>
+        ) : (
+          <Login onEntrar={(o) => { setTela('emprestimo'); setOperador(o); }} />
+        )}
+      </main>
     </>
   );
 }

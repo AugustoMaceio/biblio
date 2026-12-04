@@ -20,14 +20,51 @@ export function textoComprovante(e) {
   ].join('\n');
 }
 
+const reais = (v) => `R$ ${v.toFixed(2).replace('.', ',')}`;
+
+// UC02: um comprovante por usuário, com as multas geradas (RN04).
+export function textoComprovanteDevolucao(c) {
+  const linhas = c.itens.map((i) => `  - ${i.tombo}  ${i.titulo}${
+    i.diasAtraso > 0 ? `  (${i.diasAtraso} dia(s) de atraso, multa de ${reais(i.valorMulta)})` : ''}`);
+  const total = c.itens.reduce((s, i) => s + i.valorMulta, 0);
+  return [
+    `Olá, ${c.usuario.nome}.`,
+    '',
+    `Devolução registrada em ${formatarData(c.dataDevolucao)}:`,
+    ...linhas,
+    '',
+    ...(total > 0 ? [`Multa pendente: ${reais(total)}. Enquanto houver multa, novos empréstimos ficam bloqueados.`, ''] : []),
+    'SIBI-IFAL',
+  ].join('\n');
+}
+
+// UC02, FA02: o exemplar chegou para a reserva (RN07).
+export function textoAvisoReserva(s) {
+  const ate = new Date(s.disponivelAte).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+  return [
+    `Olá, ${s.usuario.nome}.`,
+    '',
+    `O exemplar ${s.tombo} de "${s.titulo}", que você reservou, está separado no balcão.`,
+    `Retire até ${ate}. Depois disso, a reserva expira.`,
+    '',
+    'SIBI-IFAL',
+  ].join('\n');
+}
+
 export function criarNotificacaoGateway(env = process.env) {
   const assunto = (e) => `SIBI-IFAL: comprovante de empréstimo nº ${e.id}`;
+  const mensagens = {
+    comprovante: (e) => ({ to: e.usuario.email, subject: assunto(e), text: textoComprovante(e) }),
+    devolucao: (c) => ({ to: c.usuario.email, subject: 'SIBI-IFAL: comprovante de devolução', text: textoComprovanteDevolucao(c) }),
+    reserva: (s) => ({ to: s.usuario.email, subject: `SIBI-IFAL: sua reserva de "${s.titulo}" está disponível`, text: textoAvisoReserva(s) }),
+  };
 
   if (env.EMAIL_FAKE === '1') {
+    const imprimir = (m) => console.log(`[email-fake] Para: ${m.to}\nAssunto: ${m.subject}\n${m.text}\n`);
     return {
-      async enviarComprovante(e) {
-        console.log(`[email-fake] Para: ${e.usuario.email}\nAssunto: ${assunto(e)}\n${textoComprovante(e)}\n`);
-      },
+      async enviarComprovante(e) { imprimir(mensagens.comprovante(e)); },
+      async enviarComprovanteDevolucao(c) { imprimir(mensagens.devolucao(c)); },
+      async avisarReservaDisponivel(s) { imprimir(mensagens.reserva(s)); },
     };
   }
 
@@ -38,9 +75,10 @@ export function criarNotificacaoGateway(env = process.env) {
     secure: porta === 465,
     auth: env.SMTP_USER ? { user: env.SMTP_USER, pass: env.SMTP_PASS } : undefined,
   });
+  const enviar = (m) => transporte.sendMail({ from: env.EMAIL_FROM, ...m });
   return {
-    async enviarComprovante(e) {
-      await transporte.sendMail({ from: env.EMAIL_FROM, to: e.usuario.email, subject: assunto(e), text: textoComprovante(e) });
-    },
+    async enviarComprovante(e) { await enviar(mensagens.comprovante(e)); },
+    async enviarComprovanteDevolucao(c) { await enviar(mensagens.devolucao(c)); },
+    async avisarReservaDisponivel(s) { await enviar(mensagens.reserva(s)); },
   };
 }

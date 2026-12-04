@@ -39,6 +39,32 @@ export function emprestimoRepository(q) {
       return rows;
     },
 
+    // UC02: o empréstimo ativo de um exemplar, com o usuário e a obra.
+    async itemAtivoPorTombo(tombo) {
+      const { rows } = await q.query(
+        `SELECT i.id AS "itemId", i.data_prevista AS "dataPrevista",
+                ex.id AS "exemplarId", ex.tombo, ex.obra_id AS "obraId", o.titulo,
+                u.id AS "usuarioId", u.matricula, u.nome, u.email
+         FROM item_emprestimo i
+         JOIN emprestimo e ON e.id = i.emprestimo_id
+         JOIN usuario u ON u.id = e.usuario_id
+         JOIN exemplar ex ON ex.id = i.exemplar_id
+         JOIN obra o ON o.id = ex.obra_id
+         WHERE ex.tombo = $1 AND i.data_devolucao IS NULL`,
+        [tombo],
+      );
+      return rows[0];
+    },
+
+    // Só grava se o item ainda estiver ativo; false = outro balcão devolveu antes (FE03).
+    async registrarDevolucao(itemId, dataDevolucao) {
+      const r = await q.query(
+        'UPDATE item_emprestimo SET data_devolucao = $2 WHERE id = $1 AND data_devolucao IS NULL',
+        [itemId, dataDevolucao],
+      );
+      return r.rowCount === 1;
+    },
+
     async buscarComItens(id) {
       const { rows: [c] } = await q.query(
         `SELECT e.id, e.data_emprestimo AS "dataEmprestimo", e.registrado_por AS "registradoPor",

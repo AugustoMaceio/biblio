@@ -2,6 +2,7 @@ import path from 'node:path';
 import express from 'express';
 import session from 'express-session';
 import { rotasAuth } from './routes/auth.js';
+import { rotasDevolucoes } from './routes/devolucoes.js';
 import { rotasEmprestimos } from './routes/emprestimos.js';
 
 export function criarApp(container, {
@@ -24,6 +25,7 @@ export function criarApp(container, {
   app.get('/api/saude', (req, res) => res.json({ ok: true }));
   app.use('/api', rotasAuth(container));
   app.use('/api/emprestimos', rotasEmprestimos(container));
+  app.use('/api/devolucoes', rotasDevolucoes(container));
 
   if (pastaFrontend) {
     const pasta = path.resolve(pastaFrontend);

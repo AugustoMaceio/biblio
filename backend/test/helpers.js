@@ -38,11 +38,16 @@ export async function montarAmbiente({ falharEmail = false } = {}) {
     ) AS v(tombo, titulo, consulta_local) JOIN obra o ON o.titulo = v.titulo;`);
 
   const emails = [];
+  const devolucoes = []; // UC02: comprovantes de devolução
+  const avisos = [];     // UC02, FA02: avisos de reserva disponível
+  const registrar = (lista) => async (m) => {
+    if (falharEmail) throw new Error('SMTP fora do ar');
+    lista.push(m);
+  };
   const notificacaoGateway = {
-    async enviarComprovante(e) {
-      if (falharEmail) throw new Error('SMTP fora do ar');
-      emails.push(e);
-    },
+    enviarComprovante: registrar(emails),
+    enviarComprovanteDevolucao: registrar(devolucoes),
+    avisarReservaDisponivel: registrar(avisos),
   };
   const container = criarContainer({
     pool,
@@ -50,7 +55,7 @@ export async function montarAmbiente({ falharEmail = false } = {}) {
     notificacaoGateway,
     hoje: () => new Date(HOJE),
   });
-  return { ...container, emails };
+  return { ...container, emails, devolucoes, avisos };
 }
 
 // Fecha os pools e apaga os schemas criados (chamar em after()).

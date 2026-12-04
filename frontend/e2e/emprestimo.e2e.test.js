@@ -173,10 +173,50 @@ describe('UC01 Realizar Empréstimo', () => {
 
   soLocal('RN01: ao atingir o limite da categoria o campo de tombo some', async () => {
     // A001 já tem 2 empréstimos ativos do fluxo principal; limite do aluno = 3.
+    // O describe do UC02, mais abaixo, devolve um deles (T-0001).
     await identificar('A001');
     await pagina.getByText('2 ativos').waitFor();
     await adicionar('T-0009');
     await pagina.getByText('Limite da categoria atingido').waitFor();
     expect(await pagina.getByLabel('Código de tombo').count()).toBe(0);
+  });
+});
+
+// UC02 (feature 005). Só no modo local: grava no banco, e o Render só recebe o UC02
+// quando o branch v1.1 for para a main.
+describe('UC02 Realizar Devolução', () => {
+  beforeEach(async () => {
+    await entrar();
+    await pagina.getByRole('heading', { name: 'Novo empréstimo' }).waitFor();
+    await pagina.getByRole('button', { name: 'Devolução', exact: true }).click();
+    await pagina.getByRole('heading', { name: 'Nova devolução' }).waitFor();
+  });
+
+  soLocal('FE02: exemplar que não está emprestado é recusado', async () => {
+    await pagina.getByLabel('Código de tombo').fill('T-0010');
+    await pagina.getByRole('button', { name: 'Adicionar' }).click();
+    await pagina.locator('.erro').waitFor();
+    expect(await textoDoErro()).toContain('não está emprestado');
+  });
+
+  soLocal('FA03: item removido da lista e devolução cancelada', async () => {
+    await adicionar('T-0001');
+    await pagina.getByRole('row', { name: /T-0001/ }).getByRole('button', { name: 'Remover' }).click();
+    expect(await pagina.getByRole('cell', { name: 'T-0001', exact: true }).count()).toBe(0);
+    await pagina.getByRole('button', { name: 'Cancelar' }).click();
+    expect(await pagina.getByRole('button', { name: 'Confirmar devolução' }).isDisabled()).toBe(true);
+  });
+
+  soLocal('fluxo principal: devolve no prazo o exemplar da aluna e libera o limite', async () => {
+    await adicionar('T-0001');
+    expect(await pagina.getByRole('row', { name: /T-0001/ }).innerText()).toContain('Ana Aluna (A001)');
+    expect(await pagina.getByRole('row', { name: /T-0001/ }).innerText()).toContain('no prazo');
+    await pagina.getByRole('button', { name: 'Confirmar devolução' }).click();
+    await pagina.getByRole('heading', { name: /Devolução registrada em/ }).waitFor();
+
+    // A001 volta a ter espaço no limite (RN01): 1 ativo do fluxo principal.
+    await pagina.getByRole('button', { name: 'Empréstimo', exact: true }).click();
+    await identificar('A001');
+    await pagina.getByText('1 ativos').waitFor();
   });
 });
