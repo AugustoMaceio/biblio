@@ -2,7 +2,9 @@
 import { execFileSync, spawn } from 'node:child_process';
 import path from 'node:path';
 import pg from 'pg';
-import { BANCO_E2E, BASE_URL, PASTA_BACKEND, PASTA_FRONTEND, PORTA, URL_ADMIN, URL_BANCO } from './config.js';
+import {
+  BANCO_E2E, BASE_URL, ESPERA_PARTIDA_MS, PASTA_BACKEND, PASTA_FRONTEND, PORTA, REMOTO, URL_ADMIN, URL_BANCO,
+} from './config.js';
 
 async function recriarBanco() {
   const cliente = new pg.Client({ connectionString: URL_ADMIN });
@@ -16,18 +18,27 @@ async function recriarBanco() {
   await cliente.end();
 }
 
+// Espera o health check. No Render, a primeira chamada acorda o serviço.
 async function aguardarSaude(processo) {
-  for (let i = 0; i < 100; i++) {
-    if (processo.exitCode !== null) throw new Error('O backend dos testes e2e encerrou durante a partida.');
+  const limite = Date.now() + ESPERA_PARTIDA_MS;
+  while (Date.now() < limite) {
+    if (processo && processo.exitCode !== null) throw new Error('O backend dos testes e2e encerrou durante a partida.');
     try {
-      if ((await fetch(`${BASE_URL}/api/saude`)).ok) return;
-    } catch { /* ainda subindo */ }
-    await new Promise((ok) => setTimeout(ok, 200));
+      if ((await fetch(`${BASE_URL}/api/saude`, { signal: AbortSignal.timeout(30_000) })).ok) return;
+    } catch { /* ainda subindo ou acordando */ }
+    await new Promise((ok) => setTimeout(ok, processo ? 200 : 3_000));
   }
-  throw new Error(`O backend não respondeu em ${BASE_URL}/api/saude.`);
+  throw new Error(`O backend não respondeu em ${BASE_URL}/api/saude em ${ESPERA_PARTIDA_MS / 1000} s.`);
 }
 
 export default async function () {
+  if (REMOTO) {
+    console.log(`\nTestes e2e contra ${BASE_URL} (modo remoto: só cenários que não gravam no banco).`);
+    await aguardarSaude(null);
+    return;
+  }
+
+
   await recriarBanco();
 
   // Migrações + acervo de exemplo (T-0001 a T-0010) + operador balcao/balcao.

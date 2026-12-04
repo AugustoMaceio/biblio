@@ -46,14 +46,7 @@ Compare com o ambiente local do `docker-compose.yml`:
 
 > ⚠️ **Use o Session pooler, não a "Direct connection".** A conexão direta do Supabase só funciona por IPv6, e o Render só conecta por IPv4. Com a URL errada, o deploy falha com `ENETUNREACH` ou timeout.
 
-**Teste da conexão a partir da sua máquina**, que também cria as tabelas e os dados de exemplo:
-
-```powershell
-cd backend
-$env:DATABASE_URL = "postgresql://postgres.<id>:<senha>@aws-0-sa-east-1.pooler.supabase.com:5432/postgres"
-$env:DATABASE_SSL = "1"
-npm run seed
-```
+*np
 
 Saída esperada: `Acervo de exemplo criado...` e `Operador "balcao" (senha "balcao") pronto.` No Supabase, em **Table Editor**, as tabelas `obra`, `exemplar`, `parametro` etc. devem aparecer.
 

@@ -1,7 +1,12 @@
 // UC01 Realizar Empréstimo, ponta a ponta no navegador (Playwright + Jest).
+// Modo local: todos os cenários, sobre o banco sibi_e2e recriado no setup.
+// Modo remoto (Render + Supabase): só os cenários que não gravam no banco; os
+// marcados com `soLocal` registram empréstimos e ficam de fora.
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from '@jest/globals';
 import { chromium } from 'playwright';
-import { BASE_URL, OPCOES_NAVEGADOR } from './config.js';
+import { BASE_URL, LOGIN, OPCOES_NAVEGADOR, REMOTO, SENHA } from './config.js';
+
+const soLocal = REMOTO ? test.skip : test;
 
 let navegador;
 let contexto;
@@ -25,7 +30,7 @@ afterEach(async () => {
   await contexto?.close();
 });
 
-async function entrar(login = 'balcao', senha = 'balcao') {
+async function entrar(login = LOGIN, senha = SENHA) {
   await pagina.getByLabel('Usuário').fill(login);
   await pagina.getByLabel('Senha').fill(senha);
   await pagina.getByRole('button', { name: 'Entrar' }).click();
@@ -44,9 +49,33 @@ async function adicionar(tombo) {
 
 const textoDoErro = () => pagina.locator('.erro').first().innerText();
 
+describe('Serviço único (tela + API, feature 003)', () => {
+  test('GET /api/saude responde ok', async () => {
+    const r = await pagina.request.get(`${BASE_URL}/api/saude`);
+    expect(r.status()).toBe(200);
+    expect(await r.json()).toEqual({ ok: true });
+  });
+
+  test('link direto para uma rota do frontend abre a tela', async () => {
+    await pagina.goto(`${BASE_URL}/emprestimos/novo`);
+    await pagina.getByRole('heading', { name: 'Entrar' }).waitFor();
+  });
+
+  test('o cookie de sessão é Secure quando o site está em HTTPS', async () => {
+    await entrar();
+    await pagina.getByRole('heading', { name: 'Novo empréstimo' }).waitFor();
+    const cookies = await contexto.cookies(BASE_URL);
+    expect(cookies.length).toBeGreaterThan(0);
+    for (const c of cookies) {
+      expect(c.httpOnly).toBe(true);
+      expect(c.secure).toBe(BASE_URL.startsWith('https://'));
+    }
+  });
+});
+
 describe('Login', () => {
   test('senha errada mostra erro e mantém a tela de login', async () => {
-    await entrar('balcao', 'errada');
+    await entrar(LOGIN, 'senha-errada-e2e');
     await pagina.locator('.erro').waitFor();
     expect(await textoDoErro()).toContain('Usuário ou senha inválidos');
     expect(await pagina.getByRole('heading', { name: 'Entrar' }).isVisible()).toBe(true);
@@ -66,7 +95,7 @@ describe('UC01 Realizar Empréstimo', () => {
     await pagina.getByRole('heading', { name: 'Novo empréstimo' }).waitFor();
   });
 
-  test('fluxo principal: aluno leva dois exemplares e recebe o comprovante', async () => {
+  soLocal('fluxo principal: aluno leva dois exemplares e recebe o comprovante', async () => {
     await identificar('A001');
     await pagina.getByText('Ana Aluna (A001)').waitFor();
 
@@ -74,8 +103,7 @@ describe('UC01 Realizar Empréstimo', () => {
     await adicionar('T-0003');
     await pagina.getByRole('button', { name: 'Confirmar empréstimo' }).click();
 
-    const titulo = pagina.getByRole('heading', { name: /Empréstimo nº \d+ registrado/ });
-    await titulo.waitFor();
+    await pagina.getByRole('heading', { name: /Empréstimo nº \d+ registrado/ }).waitFor();
     const corpo = await pagina.locator('section').innerText();
     expect(corpo).toContain('ana.aluna@exemplo.ifal.edu.br');
     expect(corpo).toContain('T-0001');
@@ -85,7 +113,7 @@ describe('UC01 Realizar Empréstimo', () => {
     await pagina.getByLabel('Matrícula ou SIAPE').waitFor();
   });
 
-  test('FE04: exemplar já emprestado não entra na lista', async () => {
+  soLocal('FE04: exemplar já emprestado não entra na lista', async () => {
     await identificar('P001');
     await adicionar('T-0005');
     await pagina.getByRole('button', { name: 'Confirmar empréstimo' }).click();
@@ -99,12 +127,26 @@ describe('UC01 Realizar Empréstimo', () => {
     expect(await pagina.getByRole('cell', { name: 'T-0005' }).count()).toBe(0);
   });
 
+  test('identificação mostra nome, categoria e limite do usuário (SIGAA de teste)', async () => {
+    await identificar('P001');
+    await pagina.getByText('Paula Professora (P001)').waitFor();
+    expect(await pagina.locator('dl.usuario').innerText()).toMatch(/limite de 5/);
+  });
+
   test('RN05: exemplar de consulta local é recusado', async () => {
-    await identificar('T001');
+    await identificar('P001');
     await pagina.getByLabel('Código de tombo').fill('T-0010');
     await pagina.getByRole('button', { name: 'Adicionar' }).click();
     await pagina.locator('.erro').waitFor();
     expect(await textoDoErro()).toContain('consulta local');
+  });
+
+  test('FE03: tombo inexistente é recusado', async () => {
+    await identificar('P001');
+    await pagina.getByLabel('Código de tombo').fill('E2E-NAO-EXISTE');
+    await pagina.getByRole('button', { name: 'Adicionar' }).click();
+    await pagina.locator('.erro').waitFor();
+    expect(await pagina.getByRole('cell', { name: 'E2E-NAO-EXISTE' }).count()).toBe(0);
   });
 
   test('FE01: usuário sem vínculo ativo não é identificado', async () => {
@@ -114,8 +156,10 @@ describe('UC01 Realizar Empréstimo', () => {
     expect(await pagina.getByLabel('Código de tombo').count()).toBe(0);
   });
 
+  // Não grava: a lista só existe na tela até a confirmação, e o teste cancela.
+  // No Render, depende de T-0007 e T-0008 estarem disponíveis no acervo.
   test('FA02: item removido da lista antes de confirmar', async () => {
-    await identificar('T001');
+    await identificar('P001');
     await adicionar('T-0007');
     await adicionar('T-0008');
     await pagina.getByRole('row', { name: /T-0007/ }).getByRole('button', { name: 'Remover' }).click();
@@ -127,7 +171,7 @@ describe('UC01 Realizar Empréstimo', () => {
     await pagina.getByLabel('Matrícula ou SIAPE').waitFor();
   });
 
-  test('RN01: ao atingir o limite da categoria o campo de tombo some', async () => {
+  soLocal('RN01: ao atingir o limite da categoria o campo de tombo some', async () => {
     // A001 já tem 2 empréstimos ativos do fluxo principal; limite do aluno = 3.
     await identificar('A001');
     await pagina.getByText('2 ativos').waitFor();
