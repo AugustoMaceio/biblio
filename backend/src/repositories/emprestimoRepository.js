@@ -1,0 +1,67 @@
+export function emprestimoRepository(q) {
+  return {
+    async criar({ usuarioId, dataEmprestimo, registradoPor, registradoEm }) {
+      const { rows } = await q.query(
+        `INSERT INTO emprestimo (usuario_id, data_emprestimo, registrado_por, registrado_em)
+         VALUES ($1, $2, $3, $4) RETURNING id`,
+        [usuarioId, dataEmprestimo, registradoPor, registradoEm],
+      );
+      return rows[0].id;
+    },
+
+    async adicionarItem({ emprestimoId, exemplarId, dataPrevista }) {
+      await q.query(
+        'INSERT INTO item_emprestimo (emprestimo_id, exemplar_id, data_prevista) VALUES ($1, $2, $3)',
+        [emprestimoId, exemplarId, dataPrevista],
+      );
+    },
+
+    async contarAtivos(usuarioId) {
+      const { rows } = await q.query(
+        `SELECT COUNT(*)::int AS qtd FROM item_emprestimo i JOIN emprestimo e ON e.id = i.emprestimo_id
+         WHERE e.usuario_id = $1 AND i.data_devolucao IS NULL`,
+        [usuarioId],
+      );
+      return rows[0].qtd;
+    },
+
+    async itensEmAtraso(usuarioId, hoje) {
+      const { rows } = await q.query(
+        `SELECT ex.tombo, o.titulo, i.data_prevista AS "dataPrevista"
+         FROM item_emprestimo i
+         JOIN emprestimo e ON e.id = i.emprestimo_id
+         JOIN exemplar ex ON ex.id = i.exemplar_id
+         JOIN obra o ON o.id = ex.obra_id
+         WHERE e.usuario_id = $1 AND i.data_devolucao IS NULL AND i.data_prevista < $2::date
+         ORDER BY i.data_prevista`,
+        [usuarioId, hoje],
+      );
+      return rows;
+    },
+
+    async buscarComItens(id) {
+      const { rows: [c] } = await q.query(
+        `SELECT e.id, e.data_emprestimo AS "dataEmprestimo", e.registrado_por AS "registradoPor",
+                u.matricula, u.nome, u.email, u.categoria
+         FROM emprestimo e JOIN usuario u ON u.id = e.usuario_id WHERE e.id = $1`,
+        [id],
+      );
+      if (!c) return undefined;
+      const { rows: itens } = await q.query(
+        `SELECT ex.tombo, o.titulo, i.data_prevista AS "dataPrevista"
+         FROM item_emprestimo i
+         JOIN exemplar ex ON ex.id = i.exemplar_id
+         JOIN obra o ON o.id = ex.obra_id
+         WHERE i.emprestimo_id = $1 ORDER BY i.id`,
+        [id],
+      );
+      return {
+        id: c.id,
+        dataEmprestimo: c.dataEmprestimo,
+        registradoPor: c.registradoPor,
+        usuario: { matricula: c.matricula, nome: c.nome, email: c.email, categoria: c.categoria },
+        itens,
+      };
+    },
+  };
+}

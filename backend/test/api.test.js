@@ -1,0 +1,72 @@
+import assert from 'node:assert/strict';
+import { after, before, describe, test } from 'node:test';
+import bcrypt from 'bcryptjs';
+import { criarApp } from '../src/app.js';
+import { fecharAmbientes, montarAmbiente } from './helpers.js';
+
+describe('API HTTP do balcão', () => {
+  let servidor;
+  let base;
+  let cookie = '';
+
+  async function chamar(metodo, caminho, corpo) {
+    const resposta = await fetch(`${base}${caminho}`, {
+      method: metodo,
+      headers: { 'Content-Type': 'application/json', ...(cookie ? { Cookie: cookie } : {}) },
+      body: corpo ? JSON.stringify(corpo) : undefined,
+    });
+    const setCookie = resposta.headers.get('set-cookie');
+    if (setCookie) cookie = setCookie.split(';')[0];
+    const texto = await resposta.text();
+    return { status: resposta.status, corpo: texto ? JSON.parse(texto) : null };
+  }
+
+  before(async () => {
+    const ambiente = await montarAmbiente();
+    await ambiente.pool.query(`INSERT INTO operador VALUES ('balcao', $1, 'BIBLIOTECARIO')`, [bcrypt.hashSync('balcao', 4)]);
+    servidor = criarApp(ambiente, { segredoSessao: 'teste' }).listen(0);
+    await new Promise((ok) => servidor.once('listening', ok));
+    base = `http://127.0.0.1:${servidor.address().port}/api`;
+  });
+
+  after(async () => {
+    await new Promise((ok) => servidor.close(ok));
+    await fecharAmbientes();
+  });
+
+  test('rotas de empréstimo exigem login', async () => {
+    const r = await chamar('POST', '/emprestimos/usuario', { matricula: 'A001' });
+    assert.equal(r.status, 401);
+  });
+
+  test('login com senha errada é recusado', async () => {
+    const r = await chamar('POST', '/login', { login: 'balcao', senha: 'errada' });
+    assert.equal(r.status, 401);
+  });
+
+  test('fluxo completo: login, identificar, adicionar, confirmar', async () => {
+    assert.equal((await chamar('POST', '/login', { login: 'balcao', senha: 'balcao' })).status, 200);
+
+    const usuario = await chamar('POST', '/emprestimos/usuario', { matricula: 'P001' });
+    assert.equal(usuario.status, 200);
+    assert.equal(usuario.corpo.limite, 5);
+
+    const item = await chamar('POST', '/emprestimos/exemplar', { matricula: 'P001', tombos: [], tombo: 'T-0001' });
+    assert.equal(item.status, 200);
+    assert.equal(item.corpo.titulo, 'Engenharia de Software');
+
+    const recusa = await chamar('POST', '/emprestimos/exemplar', { matricula: 'P001', tombos: [], tombo: 'T-0006' });
+    assert.equal(recusa.status, 422);
+    assert.equal(recusa.corpo.codigo, 'FE04');
+
+    const confirmado = await chamar('POST', '/emprestimos', { matricula: 'P001', tombos: ['T-0001'] });
+    assert.equal(confirmado.status, 201);
+    assert.equal(confirmado.corpo.itens[0].dataPrevista, '2026-12-17');
+  });
+
+  test('SIGAA indisponível responde 503 com código FE05', async () => {
+    const r = await chamar('POST', '/emprestimos/usuario', { matricula: 'ERRO' });
+    assert.equal(r.status, 503);
+    assert.equal(r.corpo.codigo, 'FE05');
+  });
+});
