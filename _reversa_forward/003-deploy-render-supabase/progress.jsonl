@@ -1,0 +1,9 @@
+{"status":"done","note":"retroativo","files":["backend/src/db/conexao.js"],"action":"T001","ts":"2026-12-04T01:48:28Z"}
+{"status":"done","note":"retroativo","files":["backend/.env.example"],"action":"T002","ts":"2026-12-04T01:48:28Z"}
+{"status":"done","note":"retroativo","files":["backend/src/app.js"],"action":"T003","ts":"2026-12-04T01:48:28Z"}
+{"status":"done","note":"retroativo","files":["backend/src/app.js"],"action":"T004","ts":"2026-12-04T01:48:28Z"}
+{"status":"done","note":"retroativo","files":["backend/src/app.js"],"action":"T005","ts":"2026-12-04T01:48:28Z"}
+{"status":"done","note":"retroativo","files":["docs/deploy-render-supabase.md"],"action":"T006","ts":"2026-12-04T01:48:28Z"}
+{"status":"done","note":"retroativo","files":["README.md"],"action":"T007","ts":"2026-12-04T01:48:28Z"}
+{"status":"done","files":["backend/test/producao.test.js"],"action":"T008","ts":"2026-12-04T01:48:28Z"}
+{"status":"done","note":"npm test 28/28; build frontend ok","files":[],"action":"T009","ts":"2026-12-04T01:48:28Z"}

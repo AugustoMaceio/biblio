@@ -46,7 +46,15 @@ Compare com o ambiente local do `docker-compose.yml`:
 
 > ⚠️ **Use o Session pooler, não a "Direct connection".** A conexão direta do Supabase só funciona por IPv6, e o Render só conecta por IPv4. Com a URL errada, o deploy falha com `ENETUNREACH` ou timeout.
 
-*np
+4. Crie as tabelas e os dados de exemplo **a partir da sua máquina**, apontando o seed para o Supabase. Na pasta do projeto, no PowerShell:
+   ```powershell
+   cd backend
+   npm ci
+   $env:DATABASE_URL = "postgresql://postgres.<id-do-projeto>:[SUA-SENHA]@aws-0-sa-east-1.pooler.supabase.com:5432/postgres"
+   $env:DATABASE_SSL = "1"
+   npm run seed
+   ```
+   No Linux ou no macOS: `DATABASE_URL="..." DATABASE_SSL=1 npm run seed`. As variáveis definidas no terminal têm prioridade sobre um `backend/.env` local.
 
 Saída esperada: `Acervo de exemplo criado...` e `Operador "balcao" (senha "balcao") pronto.` No Supabase, em **Table Editor**, as tabelas `obra`, `exemplar`, `parametro` etc. devem aparecer.
 
@@ -147,4 +155,4 @@ Cada `git push` na branch configurada dispara um novo deploy automático. Para t
 
 1. URL pública do SIBI-IFAL funcionando.
 2. Print do Table Editor do Supabase com o empréstimo registrado pela URL pública.
-3. Um parágrafo para o **ADR-03 (Deploy)** da especificação: contexto (hospedagem gratuita para a disciplina), decisão (Render + Supabase, serviço único) e consequências (as limitações da seção 6).
+3. Revisão do **ADR-06 (Deploy no Render + Supabase)** da especificação (`docs/Especificacao_Projeto_SIBI_IFAL.md`, seção 5.5): confirmem ou corrijam o contexto (hospedagem gratuita para a disciplina), a decisão (Render + Supabase, serviço único) e as consequências, com o que vocês observaram no deploy e nas limitações da seção 6.

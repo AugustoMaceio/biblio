@@ -79,7 +79,7 @@ npm test
 
 ### Testes e2e (Playwright + Jest)
 
-Os testes ficam em `frontend/e2e/`. Eles abrem o Chromium com a janela visível (`headless: false`) e percorrem o UC01 pela tela: login, fluxo principal, FE01, FE04, RN05, FA02 e o limite RN01. Antes de rodar, o setup recria o banco `sibi_e2e`, gera o build do React e sobe um backend próprio em `http://localhost:3100`, que serve a tela e a API. O Docker em 3000/8080 não é usado.
+Os testes ficam em `frontend/e2e/`. Eles abrem o Chromium com a janela visível (`headless: false`) e percorrem o UC01 pela tela: login, fluxo principal, FE01, FE03, FE04, RN05, FA02 e o limite RN01. Também conferem o serviço único da feature 003: `/api/saude`, link direto para uma rota do React e cookie `Secure` em HTTPS. Antes de rodar, o setup recria o banco `sibi_e2e`, gera o build do React e sobe um backend próprio em `http://localhost:3100`, que serve a tela e a API. O Docker em 3000/8080 não é usado.
 
 ```powershell
 docker compose up -d db
@@ -89,6 +89,15 @@ npm run test:e2e
 ```
 
 Variáveis opcionais: `E2E_HEADLESS=1` esconde o navegador (útil em CI), `E2E_SLOWMO=0` tira a pausa entre as ações e `E2E_PORT` troca a porta.
+
+#### Contra o deploy no Render + Supabase
+
+```powershell
+cd frontend
+npm run test:e2e:render
+```
+
+A URL fica em `frontend/e2e/render.env` (`E2E_BASE_URL`). Nesse modo não há banco local nem backend próprio. O setup espera o `/api/saude` responder por até 2 min, porque o Render grátis dorme. **Só rodam os 10 cenários que não gravam no banco do Supabase.** O fluxo principal, o FE04 e o RN01 registram empréstimos e aparecem como `skipped`. O FA02 usa os exemplares T-0007 e T-0008 sem confirmar o empréstimo, então eles precisam estar disponíveis no acervo publicado. Se você trocou a senha do operador no Render, informe `E2E_LOGIN` e `E2E_SENHA` no `render.env`. Qualquer outra URL também funciona: por exemplo, `E2E_BASE_URL=http://localhost:8080` testa o Docker.
 
 ## Arquitetura
 

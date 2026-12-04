@@ -1,0 +1,18 @@
+{
+  "schema-version": 1,
+  "started-at": "2026-12-03T23:48:54Z",
+  "status": "done",
+  "answers": { "target": "coding", "doubts": "file", "optional-stages": false, "on-failure": "stop" },
+  "queue": [
+    { "item": "UC01 Realizar Empréstimo", "feature-dir": "_reversa_forward/001-realizar-emprestimo", "status": "done", "last-stage": "coding-em-progresso", "note": "Pré-checagem: .reversa/reversa-config.json ausente; coding aguarda liberação do usuário" },
+    { "item": "UC02 Realizar Devolução", "feature-dir": "", "status": "skipped", "last-stage": "", "note": "Fora do MVP (usuário: apenas um caso de uso)" },
+    { "item": "UC03 Reservar Exemplar", "feature-dir": "", "status": "skipped", "last-stage": "", "note": "Fora do MVP" },
+    { "item": "UC04 Renovar Empréstimo", "feature-dir": "", "status": "skipped", "last-stage": "", "note": "Fora do MVP" }
+  ],
+  "warnings": [
+    "Fonte: C:/Users/acmo2/Downloads/Especificacao_Projeto_SIBI_IFAL.md (cópia em _reversa_sdd/fontes/)",
+    "Stack trocada pelo usuário: Node + Express + React (substitui ESP#5.4)",
+    "Alvo mudou de to-do para coding: usuário pediu MVP implementado com 1 UC",
+    "3 premissas no lugar de [DÚVIDA]: ver _reversa_forward/001-realizar-emprestimo/questions.md"
+  ]
+}

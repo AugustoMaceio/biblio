@@ -1,0 +1,26 @@
+flowchart LR
+  NAV(["Navegador<br/>(bibliotecário)"])
+  subgraph RENDER["Render · Web Service (Node 22, plano grátis)"]
+    direction TB
+    PROXY["Proxy HTTPS do Render<br/>(X-Forwarded-Proto)"]
+    subgraph EXP["backend/src/server.js (Express)"]
+      direction TB
+      SPA["/ e rotas do React<br/>express.static(FRONTEND_DIST)"]
+      API["/api/...<br/>routes → services → repositories"]
+      SAUDE["/api/saude<br/>(health check)"]
+    end
+  end
+  subgraph SUPA["Supabase"]
+    POOL["Session pooler<br/>(IPv4, :5432)"]
+    PG[("PostgreSQL<br/>gerenciado")]
+  end
+  GH(["GitHub<br/>(git push)"])
+  NAV -->|"HTTPS"| PROXY
+  PROXY --> SPA
+  PROXY --> API
+  PROXY --> SAUDE
+  API -->|"TLS (DATABASE_SSL=1)<br/>pool máx. 5"| POOL
+  POOL --> PG
+  GH -.->|"deploy automático<br/>(build do React + npm ci)"| RENDER
+  classDef c fill:#eef2f7,stroke:#444,color:#000
+  class PROXY,SPA,API,SAUDE,POOL,PG c

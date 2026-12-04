@@ -1,0 +1,6 @@
+[specs]
+layout = "feature-folder"
+granularity = "use-case"
+custom_folders = []
+scout_suggestion = ""
+decided_at = "2026-12-03T23:41:22Z"

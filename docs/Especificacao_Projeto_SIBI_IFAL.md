@@ -14,7 +14,7 @@
 | Versão | Data | Alteração |
 |--------|------|-----------|
 | 1.0 | [dd/mm/aaaa] | Versão inicial: visão, UCs, modelagem e arquitetura sugerida (Spring Boot) |
-| 1.1 | 03/12/2026 a 04/12/2026 | Arquitetura atualizada para Node.js + Express + React + PostgreSQL, empacotada com Docker Compose (MVP do UC01 implementado); VCP com a classe `Obra` e as datas em `ItemEmprestimo`; modelo de dados, implantação, ADR-02 a ADR-05 e premissas P-01 a P-04. **UC02, UC03 e UC04 especificados em detalhe**, sem implementação: fluxos, VCP, diagramas de sequência e de comunicação, classes de projeto, contratos de API propostos, migração prevista e premissas P-05 a P-10 |
+| 1.1 | 03/12/2026 a 04/12/2026 | Arquitetura atualizada para Node.js + Express + React + PostgreSQL, empacotada com Docker Compose (MVP do UC01 implementado); VCP com a classe `Obra` e as datas em `ItemEmprestimo`; modelo de dados, implantação, ADR-02 a ADR-05 e premissas P-01 a P-04. **UC02, UC03 e UC04 especificados em detalhe**, sem implementação: fluxos, VCP, diagramas de sequência e de comunicação, classes de projeto, contratos de API propostos, migração prevista e premissas P-05 a P-10. Deploy em produção no Render + Supabase (ADR-06, seção 5.8, variáveis de ambiente e rota `/api/saude`) e testes e2e com Jest + Playwright |
 
 ### Responsabilidade por Use Case
 
@@ -24,6 +24,36 @@
 | UC02 Realizar Devolução | [Claude] | Bibliotecário | Especificado (v1.1), não implementado |
 | UC03 Reservar Exemplar | [Claude] | Usuário | Especificado (v1.1), não implementado |
 | UC04 Renovar Empréstimo | [Claude] | Usuário | Especificado (v1.1), não implementado |
+
+### Sumário
+
+- [1. Visão Geral do Sistema](#1-visão-geral-do-sistema)
+- [1.1 Atores](#11-atores)
+- [1.2 Regras de Negócio](#12-regras-de-negócio)
+- [1.3 Diagrama de Use Cases](#13-diagrama-de-use-cases)
+- [2. Use Cases Principais Detalhados](#2-use-cases-principais-detalhados)
+- [2 · UC01 — Realizar Empréstimo](#uc01--realizar-empréstimo)
+- [2 · UC02 — Realizar Devolução](#uc02--realizar-devolução)
+- [2 · UC03 — Reservar Exemplar](#uc03--reservar-exemplar)
+- [2 · UC04 — Renovar Empréstimo](#uc04--renovar-empréstimo)
+- [3. Diagrama de Atividade — Circulação de um Exemplar](#3-diagrama-de-atividade--circulação-de-um-exemplar)
+- [4. Modelagem por Use Case](#4-modelagem-por-use-case)
+- [4.1 UC01 — Realizar Empréstimo](#41-uc01--realizar-empréstimo) (VCP, sequência e comunicação)
+- [4.2 UC02 — Realizar Devolução](#42-uc02--realizar-devolução-claude) (VCP, sequência e comunicação)
+- [4.3 UC03 — Reservar Exemplar](#43-uc03--reservar-exemplar-claude) (VCP, sequência e comunicação)
+- [4.4 UC04 — Renovar Empréstimo](#44-uc04--renovar-empréstimo-claude) (VCP, sequência e comunicação)
+- [4.5 Consistência entre os Modelos](#45-consistência-entre-os-modelos)
+- [5. Arquitetura do Projeto](#5-arquitetura-do-projeto)
+- [5.1 Diagrama de Pacotes](#51-diagrama-de-pacotes)
+- [5.2 Diagrama de Classes e Interfaces](#52-diagrama-de-classes-e-interfaces) (UC01 a UC04)
+- [5.3 Padrão MVC](#53-padrão-mvc) (inclui os contratos da API)
+- [5.4 Framework Utilizado](#54-framework-utilizado)
+- [5.5 Registro de Decisões Arquiteturais (ADR)](#55-registro-de-decisões-arquiteturais-adr) (ADR-01 a ADR-06)
+- [5.6 Modelo de Dados](#56-modelo-de-dados)
+- [5.7 Implantação (Docker)](#57-implantação-docker)
+- [5.8 Implantação em produção (Render + Supabase)](#58-implantação-em-produção-render--supabase)
+- [6. Matriz de Rastreabilidade](#6-matriz-de-rastreabilidade)
+- [7. Premissas Adotadas](#7-premissas-adotadas)
 
 ---
 
@@ -1430,6 +1460,16 @@ classDiagram
 
 Todas as rotas acima exigem login (`401`) e o papel `BIBLIOTECARIO` (`403`). Formato de erro: `{ "codigo": "FE03", "mensagem": "..." }`.
 
+**Rotas de infraestrutura e autenticação (implementadas):**
+
+| Método e rota | Corpo | Sucesso | Observação |
+|---------------|-------|---------|------------|
+| `POST /api/login` | `{ login, senha }` | `200 { login, papel }` + cookie de sessão | `401 LOGIN_INVALIDO` |
+| `POST /api/logout` | — | `204` | Encerra a sessão |
+| `GET /api/me` | — | `200 { login, papel }` | `401` sem sessão |
+| `GET /api/saude` | — | `200 { "ok": true }` | Pública; health check do Render (ADR-06) |
+| `GET /*` fora de `/api/` | — | `200` com o `index.html` do React | Só com `FRONTEND_DIST` definido (seção 5.8); `/api/*` desconhecida continua `404` em JSON |
+
 **Contratos propostos para UC02, UC03 e UC04 (v1.1, não implementados):**
 
 Seguem as mesmas convenções do UC01: API sem estado (ADR-03), erros de negócio com `422` e o mesmo formato `{codigo, mensagem}`, conflito de concorrência com `409`. As rotas do Usuário exigem o papel `USUARIO`, obtido pelo login via SIGAA (P-05).
@@ -1456,8 +1496,10 @@ Seguem as mesmas convenções do UC01: API sem estado (ADR-03), erros de negóci
 | **Banco de dados** | PostgreSQL 17 (imagem oficial `postgres:17-alpine`), acessado pelo driver `pg`, com migrações SQL numeradas |
 | **Autenticação** | `express-session` (cookie de sessão) + senhas com `bcryptjs` |
 | **Integração** | `fetch` nativo com tempo-limite de 5 s para o SIGAA; `nodemailer` para e-mail |
-| **Testes** | Executor nativo `node --test` contra um PostgreSQL real (banco `sibi_test`, um schema descartável por ambiente de teste) |
+| **Testes (backend)** | Executor nativo `node --test` contra um PostgreSQL real (banco `sibi_test`, um schema descartável por ambiente de teste): serviço, API e modo de produção (`producao.test.js`) |
+| **Testes e2e (frontend)** | **Jest** (runner) + **Playwright** (Chromium com janela visível, `headless: false`) em `frontend/e2e/`. `npm run test:e2e` recria o banco `sibi_e2e`, gera o build e sobe um backend próprio na porta 3100. `npm run test:e2e:render` roda contra o deploy do Render só os cenários que não gravam no banco (`E2E_BASE_URL` em `e2e/render.env`) |
 | **Contêineres** | Docker + Docker Compose: `db` (Postgres), `backend` (`node:22-alpine`) e `frontend` (build Vite servido por `nginx:alpine`) |
+| **Produção** | Render (Web Service, Node 22) + Supabase (PostgreSQL gerenciado), em serviço único; ver ADR-06 e seção 5.8 |
 | **Build** | npm (`backend/` e `frontend/` independentes); `docker compose up --build` para o sistema completo |
 
 **Como o framework implementa o MVC:**
@@ -1510,6 +1552,14 @@ Seguem as mesmas convenções do UC01: API sem estado (ADR-03), erros de negóci
 | **Contexto** | A equipe e os avaliadores precisam subir banco, API e frontend sem instalar PostgreSQL nem configurar cada máquina. |
 | **Decisão** | Um `docker-compose.yml` com três serviços: `db` (imagem oficial `postgres:17-alpine`, volume `pgdata`, healthcheck), `backend` (imagem própria `node:22-alpine`) e `frontend` (build do Vite servido por `nginx:alpine`, que repassa `/api` ao backend). A API só sobe depois que o banco está saudável. |
 | **Consequências** | Um comando (`docker compose up --build`) sobe o sistema inteiro. O frontend e a API ficam na mesma origem, então o cookie de sessão funciona sem CORS. As credenciais do compose servem só para desenvolvimento; em produção vêm de variáveis de ambiente seguras. |
+
+**ADR-06 — Deploy no Render + Supabase, em serviço único**
+
+| | |
+|---|---|
+| **Contexto** | A disciplina precisa do sistema acessível pela internet, sem custo, para demonstração e avaliação. O Docker Compose (ADR-05) resolve o ambiente local, mas não há servidor próprio para hospedá-lo. |
+| **Decisão** | O banco é o PostgreSQL gerenciado do **Supabase**, acessado pelo **Session pooler**, porque a conexão direta só funciona por IPv6 e o Render só conecta por IPv4. A API e a tela rodam num único **Web Service do Render** (Node 22, plano grátis): o build do React é servido pelo próprio Express (`FRONTEND_DIST`), na mesma origem da API. Tudo é ligado por variáveis de ambiente que ficam desligadas por padrão (seção 5.8), e o Render usa `GET /api/saude` como health check. As migrações rodam na partida, então cada deploy atualiza o schema. |
+| **Consequências** | Cada `git push` publica uma versão nova, com HTTPS automático, e o ambiente local e o Docker não mudam. Limitações do plano grátis: o Render dorme após cerca de 15 min sem acesso, e o primeiro acesso leva de 30 a 60 s; as sessões ficam em memória, então um reinício desloga todos; o Supabase pausa projetos inativos; o TLS cifra o tráfego, mas não valida o certificado (`rejectUnauthorized: false`). Antes de qualquer uso real, é preciso configurar o certificado CA do Supabase, guardar as sessões no Postgres e trocar a senha do operador `balcao`. Roteiro passo a passo: `docs/deploy-render-supabase.md`. |
 
 ### 5.6 Modelo de Dados
 
@@ -1632,6 +1682,62 @@ docker compose logs -f backend                       # comprovantes (EMAIL_FAKE=
 docker compose down                                  # para (mantém os dados)
 docker compose down -v                               # para e apaga o banco
 ```
+
+### 5.8 Implantação em produção (Render + Supabase)
+
+Decisão registrada no ADR-06. Endereço da instância da disciplina: `https://biblio-cwdt.onrender.com`.
+
+```mermaid
+flowchart LR
+  NAV(["Navegador<br/>(bibliotecário)"])
+  subgraph RENDER["Render · Web Service (Node 22, plano grátis)"]
+    direction TB
+    PROXY["Proxy HTTPS do Render<br/>(X-Forwarded-Proto)"]
+    subgraph EXP["backend/src/server.js (Express)"]
+      direction TB
+      SPA["/ e rotas do React<br/>express.static(FRONTEND_DIST)"]
+      API["/api/...<br/>routes → services → repositories"]
+      SAUDE["/api/saude<br/>(health check)"]
+    end
+  end
+  subgraph SUPA["Supabase"]
+    POOL["Session pooler<br/>(IPv4, :5432)"]
+    PG[("PostgreSQL<br/>gerenciado")]
+  end
+  GH(["GitHub<br/>(git push)"])
+  NAV -->|"HTTPS"| PROXY
+  PROXY --> SPA
+  PROXY --> API
+  PROXY --> SAUDE
+  API -->|"TLS (DATABASE_SSL=1)<br/>pool máx. 5"| POOL
+  POOL --> PG
+  GH -.->|"deploy automático<br/>(build do React + npm ci)"| RENDER
+  classDef c fill:#eef2f7,stroke:#444,color:#000
+  class PROXY,SPA,API,SAUDE,POOL,PG c
+```
+
+| Item | Local (Docker, 5.7) | Produção (Render + Supabase) |
+|------|---------------------|------------------------------|
+| Banco | contêiner `db` (`postgres:17-alpine`) | Supabase, via Session pooler, com TLS |
+| Tela React | contêiner `frontend` (nginx) | servida pelo próprio Express (`FRONTEND_DIST`) |
+| API | contêiner `backend` | Web Service do Render |
+| HTTPS e cookie | HTTP; cookie sem `Secure` | HTTPS no proxy do Render; cookie `Secure` com `trust proxy` |
+| Build | `docker compose up --build` | `cd frontend && npm ci && npm run build && cd ../backend && npm ci --omit=dev` |
+| Partida | `node src/server.js` (migrações na partida) | `cd backend && node src/server.js` (migrações na partida) |
+
+**Variáveis de ambiente do backend:**
+
+| Variável | Local / Docker | Render | Efeito |
+|----------|----------------|--------|--------|
+| `DATABASE_URL` | `postgres://sibi:sibi@localhost:5432/sibi` (ou `db:5432` no compose) | URL do Session pooler do Supabase | Conexão com o PostgreSQL |
+| `DATABASE_SSL` | `0` | `1` | Liga o TLS na conexão (`db/conexao.js`) |
+| `DATABASE_POOL_MAX` | padrão `10` | `5` | Tamanho máximo do pool, dentro do limite do plano grátis |
+| `FRONTEND_DIST` | vazio | `../frontend/dist` | O Express serve o build do React e devolve `index.html` em toda rota fora de `/api/` (`app.js`) |
+| `COOKIE_SECURE` | vazio | `1` | Cookie de sessão só por HTTPS, confiando no proxy (`trust proxy`) |
+| `SESSION_SECRET` | qualquer valor | gerado pelo Render | Assina o cookie de sessão |
+| `SIGAA_FAKE`, `EMAIL_FAKE` | `1` | `1` | SIGAA de teste e comprovante no log (ADR-01) |
+| `PORT` | `3000` | definida pelo Render | Porta HTTP da API |
+| `TZ`, `NODE_VERSION` | — | `America/Maceio`, `22` | Fuso das datas de empréstimo e versão do Node no build |
 
 ---
 
